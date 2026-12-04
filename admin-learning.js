@@ -30,7 +30,6 @@ function historyMarkup(data, userId) {
     perDay.set(date, (perDay.get(date) || 0) + 1);
   }
   return `<div class="user-history-content"><p><strong>Certificate name:</strong> ${esc(data.certificateName || 'Not confirmed yet')}</p>
-    <p>Times shown in America/New_York. Opened means clicked, not verified viewing. Download events record requests, not proof the file was saved.</p>
     ${perDay.size ? `<p><strong>Certificates by completion day:</strong> ${[...perDay].map(([date, count]) => `${esc(date)}: ${count}`).join(' · ')}</p>` : ''}
     ${lectures.size ? [...lectures.values()].map(lecture => {
       const firstVideo = lecture.events.find(e => e.event_type === 'video_opened')?.occurred_at;
@@ -46,7 +45,7 @@ function historyMarkup(data, userId) {
         ${done ? `<p>Issued to ${esc(done.certificateName)} on ${esc(timestamp(done.issuedAt))}. <a href="/api/admin/learning/users/${encodeURIComponent(userId)}/certificates/${encodeURIComponent(done.id)}">Download certificate</a></p>` : ''}
         <ol class="activity-events">${lecture.events.map(event => `<li><time>${esc(timestamp(event.occurred_at))}</time><span>${esc(eventLabels[event.event_type] || event.event_type)}${event.material_title ? ': ' + esc(event.material_title) : ''}</span></li>`).join('')}</ol>
       </details>`;
-    }).join('') : '<p>No tracked activity yet. Activity is recorded from the launch of this feature.</p>'}</div>`;
+    }).join('') : '<p>No tracked activity yet.</p>'}</div>`;
 }
 $('#usersTableBody').addEventListener('click', async event => {
   const row = event.target.closest('tr[data-user-id]');

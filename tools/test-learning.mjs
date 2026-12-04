@@ -50,6 +50,9 @@ try {
   const original = getOriginalLibrary();
   assert.equal(original.sections.length, 13);
   assert.ok(original.sections.every(s => s.presenter && s.items.filter(i => i.type === 'evaluation').length === 1 && s.items.filter(i => i.type === 'recording').length === 1));
+  // Exercise live records where the admin saved only name and credentials.
+  const fullCarlos = original.sections[1].presenter;
+  original.sections[1].items.find(i => i.type === 'recording').speaker = 'Carlos Rios-Bedoya, MPH, ScD';
   await replaceLibraryContent(original);
   clearLibraryCache();
   const user = await upsertUserFromRegistration({ email: 'learner@example.org', fullName: 'María de la Cruz', degree: 'MD, PhD', eventId: 'test-event' });
@@ -159,6 +162,9 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base);
     await page.locator('[data-evaluation]').first().waitFor();
+    assert.equal(await page.locator('.about-contact').isVisible(), true, 'Contacts visible with details collapsed');
+    assert.equal(await page.locator('.about-contact').evaluate(node => node.closest('details') === null), true);
+    assert.equal(await page.locator('.presenter-details').nth(1).locator('p').textContent(), fullCarlos, 'Full original presenter description restored for shortened database record');
     assert.equal(await page.locator('#availableCount').textContent(), '13');
     assert.equal(await page.locator('#viewedCount').textContent(), '0');
     assert.equal(await page.locator('#evaluationsCount').textContent(), '0');

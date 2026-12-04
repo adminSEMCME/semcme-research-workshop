@@ -146,7 +146,7 @@ function renderLibrary() {
           <div><dt>Recorded</dt><dd>${escapeHtml(section.date || 'Not specified')}</dd></div>
           <div><dt>Presenter</dt><dd>
             <details class="presenter-details">
-              <summary><span>${escapeHtml((section.presenter || 'Not specified').split(/\s+[??-]\s*/)[0])}</span><span class="presenter-toggle" aria-hidden="true">+</span></summary>
+              <summary><span>${escapeHtml((section.presenter || 'Not specified').split(/\s+[\u2013\u2014-]\s*/)[0])}</span><span class="presenter-toggle" aria-hidden="true">+</span></summary>
               <p>${escapeHtml(section.presenterDetails || section.presenter || 'Not specified')}</p>
             </details>
           </dd></div>

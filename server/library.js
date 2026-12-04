@@ -249,7 +249,7 @@ function normalizeSections(sections, source) {
     .map((section) => {
       const details = topicDetails(section);
       const presenter = (section.items || []).find(item => ['video', 'recording'].includes(item.type || item.itemType || item.item_type))?.speaker || details.speaker;
-      const shortName = value => String(value || '').split(/\s+[??-]\s*/)[0].trim();
+      const shortName = value => String(value || '').split(/\s+[\u2013\u2014-]\s*/)[0].trim();
       const presenterDetails = shortName(presenter) === shortName(details.speaker) && String(details.speaker).length > String(presenter).length ? details.speaker : presenter;
       return {
         presenterDetails,
