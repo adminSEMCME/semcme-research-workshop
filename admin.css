@@ -985,3 +985,8 @@ tr[data-user-id]:hover { background: #f4f8fa; }
 .raw-submissions th { position: sticky; top: 0; background: #f0f3f6; }
 .raw-submissions tbody tr:nth-child(even) { background: #f8fafc; }
 @media (max-width: 760px) { .rating-totals { grid-template-columns: 1fr; } .lecture-evaluation-report { padding: 16px; } }
+
+.evaluation-report-panel .report-export { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 16px; border: 1px solid #005a9c; border-radius: 7px; background: #005a9c; color: #fff; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.4; text-decoration: none; box-shadow: none; white-space: nowrap; }
+.evaluation-report-panel .report-export:hover { background: #084574; border-color: #084574; color: #fff; }
+.evaluation-report-panel .report-export:focus-visible { outline: 3px solid #eaa337; outline-offset: 3px; }
+.lecture-evaluation-report + .lecture-evaluation-report { margin-top: 32px; }

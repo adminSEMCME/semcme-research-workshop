@@ -242,7 +242,8 @@
           <h2>Lecture evaluations and certificates</h2>
           <p>Review anonymous answers by lecture and month. Named completion and certificate activity are available by opening a user row above.</p>
           <div class="report-filters">
-            <label>Lecture<select id="responseLecture"><option value="">All lectures</option></select></label>
+            <label>Search materials<input id="responseSearch" type="search" placeholder="Search by material title"></label>
+            <label>Material<select id="responseLecture"><option value="">All lectures</option></select></label>
             <label>Response month<input id="responseMonth" type="month" /></label>
             <button type="button" id="loadResponses" class="secondary-button">View responses</button>
             <a id="exportResponses" class="report-export" href="/api/admin/learning/responses.csv">Export responses CSV</a>

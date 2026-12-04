@@ -242,6 +242,11 @@ try {
     await page.locator('.lecture-evaluation-report').first().waitFor();
     assert.equal(await page.locator('.question-total').count(), 13 * 7);
     assert.equal(await page.locator('.raw-submissions').count(), 13);
+    await page.locator('#responseSearch').fill('Overview of Statistics');
+    assert.equal(await page.locator('.lecture-evaluation-report').count(), 1);
+    await page.locator('#responseSearch').fill('');
+    assert.equal(await page.locator('.lecture-evaluation-report').count(), 13);
+
     await page.locator('.evaluation-report-panel').screenshot({ path: 'tmp/certificates/admin-responses.png' });
     assert.equal(await page.locator('#responseList script').count(), 0);
     assert.deepEqual(errors, [], 'No browser JavaScript errors');

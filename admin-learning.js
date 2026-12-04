@@ -42,6 +42,7 @@ $('#usersTableBody').addEventListener('click', async event => {
 });
 
 let page = 1, generation = 0;
+let responseReports = [];
 const query = () => new URLSearchParams({ lecture: $('#responseLecture').value, month: $('#responseMonth').value, page });
 function exportLink() { $('#exportResponses').href = `/api/admin/learning/responses.csv?${query()}`; }
 function ratingLabel(question, rating) {
@@ -59,11 +60,23 @@ function reportMarkup(report) {
       </tbody></table></section>`).join('')}</div>
     ${report.questions.slice(7).map((question, i) => `<section class="written-question"><h4>${esc(question)}</h4>
       ${report.comments[i].length ? `<ul class="written-responses" tabindex="0" aria-label="Written responses">${report.comments[i].map(comment => `<li>${esc(comment)}</li>`).join('')}</ul>` : '<p>No written responses.</p>'}</section>`).join('')}
-    <header class="raw-heading"><h4>Raw submissions</h4><a class="primary-button" href="/api/admin/learning/responses.csv?${exportQuery}">Export CSV</a></header>
+    <header class="raw-heading"><h4>Raw submissions</h4><a class="report-export" href="/api/admin/learning/responses.csv?${exportQuery}">Export CSV</a></header>
     <div class="raw-submissions" tabindex="0" aria-label="Raw anonymous submissions"><table><thead><tr>${report.questions.map(q => `<th scope="col">${esc(q)}</th>`).join('')}<th scope="col">Month</th></tr></thead>
     <tbody>${report.responses.map(row => `<tr>${Array.from({ length: 9 }, (_, i) => `<td>${esc(i < 7 ? ratingLabel(i, row.answers[`q${i + 1}`]) : row.answers[`q${i + 1}`] || 'No comment')}</td>`).join('')}<td>${esc(row.month)}</td></tr>`).join('')}</tbody></table>
     ${report.total ? '' : '<p>No submissions yet.</p>'}</div></section>`;
 }
+function renderResponsePanels() {
+  const search = $('#responseSearch').value.trim().toLowerCase();
+  const matching = responseReports.filter(report => report.title.toLowerCase().includes(search));
+  $('#responseList').innerHTML = matching.length ? matching.map(reportMarkup).join('') : '<p>No materials match this search.</p>';
+  document.querySelectorAll('.written-responses').forEach(list => {
+    if (list.children.length > 5) list.style.maxHeight = `${list.children[5].offsetTop - list.children[0].offsetTop}px`;
+  });
+  for (const option of $('#responseLecture').options) {
+    option.hidden = Boolean(option.value && !option.textContent.toLowerCase().includes(search));
+  }
+}
+$('#responseSearch').addEventListener('input', renderResponsePanels);
 async function loadResponses() {
   const thisGeneration = ++generation;
   $('#responseStatus').className = 'message';
@@ -75,7 +88,8 @@ async function loadResponses() {
     const selected = $('#responseLecture').value;
     $('#responseLecture').innerHTML = '<option value="">All lectures</option>' + data.lectures.map(l => `<option value="${esc(l.lecture_key)}">${esc(l.lecture_title)}</option>`).join('');
     $('#responseLecture').value = selected;
-    $('#responseList').innerHTML = data.summaries.map(reportMarkup).join('');
+    responseReports = data.summaries;
+    renderResponsePanels();
     $('#responseStatus').textContent = `${data.total} anonymous response${data.total === 1 ? '' : 's'}.`;
     $('#responsePagination').hidden = true;
     document.querySelectorAll('.written-responses').forEach(list => {
