@@ -379,7 +379,7 @@ function renderUsers() {
       </td>
       <td>${esc(userInstitution(user) || "-")}</td>
       <td>${esc(user.degree || "-")}</td>
-      <td>${esc(user.roleTitle || "-")}</td>
+      <td><span class="truncated-role" title="${esc(user.roleTitle || "-")}">${esc(user.roleTitle || "-")}</span></td>
       <td>${esc(formatDate(user.lastLoginAt))}</td>
     </tr>
   `).join("");
