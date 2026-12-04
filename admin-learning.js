@@ -1,51 +1,26 @@
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#039;');
 const timestamp = value => value ? new Date(value).toLocaleString('en-US', { timeZone: 'America/New_York', dateStyle: 'medium', timeStyle: 'medium' }) : 'Not yet';
-const eventLabels = { video_opened: 'Video opened', material_opened: 'Material opened', evaluation_opened: 'Evaluation opened', evaluation_completed: 'Evaluation completed', certificate_issued: 'Certificate issued', certificate_downloaded: 'Certificate download requested' };
 async function request(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(45000) });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || 'Unable to load records.');
   return data;
 }
-function elapsed(from, to) {
-  if (!from || !to) return 'Not yet';
-  const seconds = Math.max(0, Math.round((new Date(to) - new Date(from)) / 1000));
-  const days = Math.floor(seconds / 86400), hours = Math.floor(seconds % 86400 / 3600), minutes = Math.floor(seconds % 3600 / 60);
-  return [days ? `${days}d` : '', hours ? `${hours}h` : '', `${minutes}m`, `${seconds % 60}s`].filter(Boolean).join(' ');
-}
-function historyMarkup(data, userId) {
-  const lectures = new Map();
-  for (const event of data.events) {
-    if (!lectures.has(event.lecture_key)) lectures.set(event.lecture_key, { title: event.lecture_title, events: [] });
-    lectures.get(event.lecture_key).events.push(event);
-  }
-  for (const completion of data.completions) {
-    if (!lectures.has(completion.lectureKey)) lectures.set(completion.lectureKey, { title: completion.lectureTitle, events: [] });
-    lectures.get(completion.lectureKey).completion = completion;
-  }
-  const perDay = new Map();
-  for (const c of data.completions) {
-    const date = new Date(c.completedAt).toLocaleDateString('en-US', { timeZone: 'America/New_York' });
-    perDay.set(date, (perDay.get(date) || 0) + 1);
-  }
-  return `<div class="user-history-content"><p><strong>Certificate name:</strong> ${esc(data.certificateName || 'Not confirmed yet')}</p>
-    ${perDay.size ? `<p><strong>Certificates by completion day:</strong> ${[...perDay].map(([date, count]) => `${esc(date)}: ${count}`).join(' · ')}</p>` : ''}
-    ${lectures.size ? [...lectures.values()].map(lecture => {
-      const firstVideo = lecture.events.find(e => e.event_type === 'video_opened')?.occurred_at;
-      const firstEval = lecture.events.find(e => e.event_type === 'evaluation_opened')?.occurred_at;
-      const done = lecture.completion;
-      return `<details class="lecture-history"><summary>${esc(lecture.title)} <span>${done ? 'Completed' : 'In progress'}</span></summary>
-        <dl class="activity-timing"><div><dt>Video first opened</dt><dd>${esc(timestamp(firstVideo))}</dd></div>
-          <div><dt>Evaluation first opened</dt><dd>${esc(timestamp(firstEval))}</dd></div>
-          <div><dt>Evaluation completed</dt><dd>${esc(timestamp(done?.completedAt))}</dd></div>
-          <div><dt>Video to evaluation open</dt><dd>${esc(elapsed(firstVideo, firstEval))}</dd></div>
-          <div><dt>Evaluation open to submission</dt><dd>${esc(elapsed(firstEval, done?.completedAt))}</dd></div>
-          <div><dt>Video open to submission</dt><dd>${esc(elapsed(firstVideo, done?.completedAt))}</dd></div></dl>
-        ${done ? `<p>Issued to ${esc(done.certificateName)} on ${esc(timestamp(done.issuedAt))}. <a href="/api/admin/learning/users/${encodeURIComponent(userId)}/certificates/${encodeURIComponent(done.id)}">Download certificate</a></p>` : ''}
-        <ol class="activity-events">${lecture.events.map(event => `<li><time>${esc(timestamp(event.occurred_at))}</time><span>${esc(eventLabels[event.event_type] || event.event_type)}${event.material_title ? ': ' + esc(event.material_title) : ''}</span></li>`).join('')}</ol>
+function historyMarkup(data) {
+  return `<div class="user-history-content"><p><strong>Total certificates:</strong> ${data.completions.length}</p>
+    ${data.completions.length ? data.completions.map(completion => {
+      const firstVideo = data.events
+        .filter(event => event.lecture_key === completion.lectureKey && event.event_type === 'video_opened')
+        .map(event => event.occurred_at)
+        .sort((a, b) => new Date(a) - new Date(b))[0];
+      return `<details class="lecture-history"><summary>${esc(completion.lectureTitle)}</summary>
+        <dl class="activity-timing">
+          <div><dt>Video started</dt><dd>${esc(timestamp(firstVideo))}</dd></div>
+          <div><dt>Evaluation completed</dt><dd>${esc(timestamp(completion.completedAt))}</dd></div>
+        </dl>
       </details>`;
-    }).join('') : '<p>No tracked activity yet.</p>'}</div>`;
+    }).join('') : '<p>No certificates yet.</p>'}</div>`;
 }
 $('#usersTableBody').addEventListener('click', async event => {
   const row = event.target.closest('tr[data-user-id]');
@@ -62,7 +37,7 @@ $('#usersTableBody').addEventListener('click', async event => {
   row.after(detail);
   try {
     const data = await request(`/api/admin/learning/users/${encodeURIComponent(userId)}`);
-    if (detail.isConnected) detail.firstElementChild.innerHTML = historyMarkup(data, userId);
+    if (detail.isConnected) detail.firstElementChild.innerHTML = historyMarkup(data);
   } catch (error) { if (detail.isConnected) detail.firstElementChild.textContent = error.message; }
 });
 
