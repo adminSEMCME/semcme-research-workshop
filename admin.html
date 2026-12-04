@@ -214,28 +214,15 @@
             </label>
             <button class="secondary-button compact-button" id="clearUserFiltersButton" type="button" data-tooltip="Clear the user search and institution filter.">Clear filters</button>
           </div>
-          <div class="user-filters user-sort-filters">
-            <label>Last name<input id="lastNameFilter" type="search" placeholder="Search last name" /></label>
-            <label>Last login<select id="lastLoginFilter">
-              <option value="">Any time</option><option value="7">Past 7 days</option>
-              <option value="30">Past 30 days</option><option value="90">Past 90 days</option>
-              <option value="never">Never signed in</option>
-            </select></label>
-            <label>Sort users<select id="userSort">
-              <option value="lastName-asc">Last name: A to Z</option><option value="lastName-desc">Last name: Z to A</option>
-              <option value="institution-asc">Institution: A to Z</option><option value="institution-desc">Institution: Z to A</option>
-              <option value="login-desc">Last login: newest first</option><option value="login-asc">Last login: oldest first</option>
-            </select></label>
-          </div>
           <div class="table-wrap">
             <table class="users-table">
               <thead>
                 <tr>
-                  <th>User</th>
-                  <th>Institution</th>
+                  <th scope="col" aria-sort="none"><button type="button" class="column-sort" id="sortUsers">User</button></th>
+                  <th scope="col" aria-sort="none"><button type="button" class="column-sort" id="sortInstitution">Institution</button></th>
                   <th>Degree</th>
                   <th>Role/Title</th>
-                  <th>Last login</th>
+                  <th scope="col" aria-sort="none"><button type="button" class="column-sort" id="sortLastLogin">Last login</button></th>
                 </tr>
               </thead>
               <tbody id="usersTableBody">

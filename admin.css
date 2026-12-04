@@ -887,9 +887,19 @@ input::file-selector-button {
   overflow-wrap: anywhere;
 }
 
-.user-sort-filters {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+button.column-sort {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  justify-content: flex-start;
 }
-@media (max-width: 820px) {
-  .user-sort-filters { grid-template-columns: 1fr; }
+button.column-sort:hover:not(:disabled) {
+  transform: none;
+  text-decoration: underline;
 }

@@ -6,8 +6,6 @@ const state = {
   expandedPostedSectionId: "",
   userSearch: "",
   institutionFilter: "",
-  lastNameFilter: "",
-  lastLoginFilter: "",
   userSort: "lastName-asc",
 };
 
@@ -318,12 +316,7 @@ function filteredUsers() {
       user.roleTitle,
     ].map(normalize).join(" ");
 
-    const login = Date.parse(user.lastLoginAt);
-    const loginMatches = !state.lastLoginFilter || (state.lastLoginFilter === 'never'
-      ? !Number.isFinite(login)
-      : Number.isFinite(login) && login >= Date.now() - Number(state.lastLoginFilter) * 86400000);
-    return (!search || searchable.includes(search)) && (!institution || userInstitutionValue === institution)
-      && (!state.lastNameFilter || normalize(userLastName(user)).includes(normalize(state.lastNameFilter))) && loginMatches;
+    return (!search || searchable.includes(search)) && (!institution || userInstitutionValue === institution);
   }).sort((a, b) => {
     const [field, direction] = state.userSort.split('-');
     const value = user => field === 'login' ? Date.parse(user.lastLoginAt)
@@ -352,6 +345,15 @@ function renderInstitutionFilter() {
 }
 
 function renderUsers() {
+  const [sortField, sortDirection] = state.userSort.split('-');
+  for (const [id, field, label] of [['sortUsers', 'lastName', 'User'], ['sortInstitution', 'institution', 'Institution'], ['sortLastLogin', 'login', 'Last login']]) {
+    const button = $(`#${id}`);
+    const active = sortField === field;
+    button.closest('th').setAttribute('aria-sort', active ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none');
+    const order = field === 'login' ? (sortDirection === 'desc' ? 'newest first' : 'oldest first') : (sortDirection === 'asc' ? 'A to Z' : 'Z to A');
+    button.textContent = active ? `${label} (${order})` : label;
+    button.title = `Sort by ${field === 'lastName' ? 'last name' : label.toLowerCase()}; click again to reverse`;
+  }
   const users = state.users || [];
   renderInstitutionFilter();
   const visibleUsers = filteredUsers();
@@ -548,19 +550,18 @@ elements.institutionFilterSelect.addEventListener("change", () => {
   renderUsers();
 });
 
-for (const [id, key, event] of [['lastNameFilter', 'lastNameFilter', 'input'], ['lastLoginFilter', 'lastLoginFilter', 'change'], ['userSort', 'userSort', 'change']]) {
-  $(`#${id}`).addEventListener(event, e => { state[key] = e.target.value; renderUsers(); });
+for (const [id, field] of [['sortUsers', 'lastName'], ['sortInstitution', 'institution'], ['sortLastLogin', 'login']]) {
+  $(`#${id}`).addEventListener('click', () => {
+    const [current, direction] = state.userSort.split('-');
+    const next = current === field ? (direction === 'asc' ? 'desc' : 'asc') : (field === 'login' ? 'desc' : 'asc');
+    state.userSort = `${field}-${next}`;
+    renderUsers();
+  });
 }
 
 elements.clearUserFiltersButton.addEventListener("click", () => {
   state.userSearch = "";
   state.institutionFilter = "";
-  state.lastNameFilter = "";
-  state.lastLoginFilter = "";
-  state.userSort = "lastName-asc";
-  $('#lastNameFilter').value = '';
-  $('#lastLoginFilter').value = '';
-  $('#userSort').value = state.userSort;
   elements.userSearchInput.value = "";
   elements.institutionFilterSelect.value = "";
   renderUsers();
