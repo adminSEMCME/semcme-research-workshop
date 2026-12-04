@@ -27,11 +27,18 @@ const registrations = {
 };
 let ccPaths = [];
 let repeatRegistrationCursor = false;
+let paginateRegistrations = false;
+let paginationLinkOnly = false;
 globalThis.fetch = async input => {
   const url = new URL(input);
   assert.equal(url.origin, 'https://api.cc.email', 'No live external requests');
   ccPaths.push(url.pathname);
   const match = url.pathname.match(/\/events\/([^/]+)\/tracks\/([^/]+)\/registrations$/);
+  if (match && paginateRegistrations) {
+    assert.equal(url.searchParams.has('cursor'), false, 'Events API takes next, not cursor');
+    if (url.searchParams.get('next') === 'page-two') return new Response(JSON.stringify({ records: [{ email: 'page-two@example.org', registration_id: 'page-two-user' }] }));
+    return new Response(JSON.stringify({ records: registrations[match[1]], ...(paginationLinkOnly ? { _links: { next: { href: `${url.origin}${url.pathname}?next=page-two` } } } : { next_cursor: 'page-two' }) }));
+  }
   if (match && registrations[match[1]] && match[2] !== 'bad-track') return new Response(JSON.stringify({ records: registrations[match[1]], ...(repeatRegistrationCursor ? { next_cursor: 'repeated' } : {}) }), { status: 200 });
   if (url.pathname.endsWith('/registrations/new-user')) return new Response(JSON.stringify({ email: 'new@example.org', registration_id: 'new-user', member_institution: 'Test Hospital', degree: 'MD', role_title: 'Researcher' }));
   const event = url.pathname.match(/\/events\/([^/]+)$/);
@@ -122,6 +129,18 @@ try {
   assert.equal(repeated.status, 502);
   assert.match((await repeated.json()).error, /repeated or excessive/);
   repeatRegistrationCursor = false;
+  paginateRegistrations = true;
+  for (const linkOnly of [false, true]) {
+    paginationLinkOnly = linkOnly;
+    const paginated = await request('/api/admin/users/sync', 'POST');
+    assert.equal(paginated.status, 200);
+    assert.deepEqual((await paginated.json()).profileEmails, ['new@example.org', 'page-two@example.org']);
+    const { findVirtualLibraryRegistrationByEmail } = await import('../server/constantContact.js');
+    assert.equal((await findVirtualLibraryRegistrationByEmail('page-two@example.org')).email, 'page-two@example.org', 'Sign-in lookup reaches page two');
+    assert.equal(await findVirtualLibraryRegistrationByEmail('absent@example.org'), null, 'Absent user lookup terminates');
+  }
+  paginateRegistrations = false;
+
   assert.ok(ccPaths.includes('/v3/events/new-event/tracks/new-track/registrations'));
   const { findUserByEmail } = await import('../server/repositories.js');
   const newUser = await findUserByEmail('new@example.org');

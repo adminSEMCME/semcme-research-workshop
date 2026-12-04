@@ -636,7 +636,7 @@ async function findEventById(eventId) {
       path = normalizeApiPath(cursor);
     } else {
       const params = new URLSearchParams({ limit: "50" });
-      if (cursor) params.set("cursor", cursor);
+      if (cursor) params.set("next", cursor);
       path = `/events?${params}`;
     }
 
@@ -740,13 +740,14 @@ export async function findVirtualLibraryRegistrationByEmail(email) {
   for (const trackKey of trackKeys) {
     const program = { eventId: resolved.eventId, trackKey };
     let cursor = null;
+    const seenCursors = new Set();
 
     do {
       const params = new URLSearchParams({
         registration_status: "REGISTERED",
         limit: "100"
       });
-      if (cursor) params.set("cursor", cursor);
+      if (cursor) params.set("next", cursor);
 
       const response = await constantContactFetch(`/events/${encodeURIComponent(resolved.eventId)}/tracks/${encodeURIComponent(trackKey)}/registrations?${params}`);
       if (!response.ok) {
@@ -763,10 +764,16 @@ export async function findVirtualLibraryRegistrationByEmail(email) {
       cursor = data.next_cursor || null;
       if (!cursor && data._links?.next?.href) {
         try {
-          cursor = new URL(data._links.next.href, API_BASE).searchParams.get("cursor");
+          cursor = new URL(data._links.next.href, API_BASE).searchParams.get("next");
         } catch {
           cursor = null;
         }
+      }
+      if (cursor) {
+        if (seenCursors.has(cursor) || seenCursors.size >= 200) {
+          throw new ConstantContactError('Constant Contact returned repeated or excessive registration pages. Lookup stopped; please try again later.');
+        }
+        seenCursors.add(cursor);
       }
     } while (cursor);
   }
@@ -785,7 +792,7 @@ async function fetchRegistrationsForTrack(eventId, trackKey, onRegistration) {
       registration_status: "REGISTERED",
       limit: "100"
     });
-    if (cursor) params.set("cursor", cursor);
+    if (cursor) params.set("next", cursor);
 
     const response = await constantContactFetch(`/events/${encodeURIComponent(eventId)}/tracks/${encodeURIComponent(trackKey)}/registrations?${params}`);
     if (!response.ok) {
@@ -801,7 +808,7 @@ async function fetchRegistrationsForTrack(eventId, trackKey, onRegistration) {
     cursor = data.next_cursor || null;
     if (!cursor && data._links?.next?.href) {
       try {
-        cursor = new URL(data._links.next.href, API_BASE).searchParams.get("cursor");
+        cursor = new URL(data._links.next.href, API_BASE).searchParams.get("next");
       } catch {
         cursor = null;
       }
