@@ -1147,3 +1147,16 @@ button.material-link:disabled { background: #eef1f3; color: #66717c; opacity: .7
 .lecture-footer button.material-link:disabled .material-type { opacity: .52; filter: grayscale(1); }
 .lecture-footer button.material-link:disabled strong { color: #66717c; }
 .lecture-footer button.material-link:not(:disabled) { background: #fff; box-shadow: inset 3px 0 var(--blue); }
+
+/* Neutral card edges and centered course content. */
+.workshop-section { border: 1px solid #dce1e6; }
+.progress-summary > div { border-top: 0; }
+.about-course { border: 1px solid #dce1e6; }
+.lecture-footer button.material-link:not(:disabled) { box-shadow: none; }
+.about-course h2 { text-align: center; }
+.about-course .course-intro { margin: 0 auto 20px; max-width: 90ch; text-align: center; }
+.course-details { max-width: 110ch; margin: 0 auto; }
+.course-details > summary { text-align: center; }
+.course-details-body { margin: 20px auto 0; }
+.about-course .about-contact { text-align: center; margin: 24px auto 0; padding-top: 20px; border-top: 1px solid #e1e8ee; max-width: 110ch; }
+.video-tracking-retry { margin-left: 8px; padding: 4px 8px; font: inherit; color: var(--blue); background: white; border: 1px solid #aebdca; border-radius: 4px; cursor: pointer; }

@@ -195,24 +195,35 @@ function renderRecordingPreview(item, section) {
 let youtubeApi;
 function loadYouTubeApi() {
   if (window.YT?.Player) return Promise.resolve(window.YT);
-  return youtubeApi ||= new Promise((resolve, reject) => {
-    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+  if (youtubeApi) return youtubeApi;
+  youtubeApi = new Promise((resolve, reject) => {
     const script = document.createElement('script');
+    const timeout = setTimeout(fail, 15000);
+    function fail() {
+      clearTimeout(timeout);
+      script.remove();
+      youtubeApi = null;
+      reject(new Error('YouTube playback tracking is unavailable. Check your connection or allow YouTube in your browser?s content blocker, then retry.'));
+    }
+    window.onYouTubeIframeAPIReady = () => { clearTimeout(timeout); resolve(window.YT); };
     script.src = 'https://www.youtube.com/iframe_api';
-    script.onerror = () => { youtubeApi = null; reject(new Error('Video tracking could not load. Please refresh and try again.')); };
+    script.onerror = fail;
     document.head.append(script);
   });
+  return youtubeApi;
 }
 function initializeVideoPlayers() {
   const frames = [...document.querySelectorAll('[data-youtube-material]')];
   if (!frames.length) return;
   loadYouTubeApi().then(YT => frames.forEach(frame => {
-    if (!frame.isConnected) return;
+    if (!frame.isConnected || frame.dataset.trackingReady) return;
+    frame.dataset.trackingReady = 'true';
     let saved = false;
     let saving = false;
     const key = frame.dataset.lecture;
     const material = frame.dataset.youtubeMaterial;
     const status = frame.closest('.workshop-section').querySelector('.learning-message');
+    status.textContent = '';
     new YT.Player(frame, { events: {
       onStateChange: async event => {
         if (event.data !== YT.PlayerState.PLAYING || saved || saving) return;
@@ -229,7 +240,18 @@ function initializeVideoPlayers() {
       }
     }});
   })).catch(error => frames.forEach(frame => {
-    if (frame.isConnected) frame.closest('.workshop-section').querySelector('.learning-message').textContent = error.message;
+    if (!frame.isConnected) return;
+    const status = frame.closest('.workshop-section').querySelector('.learning-message');
+    status.textContent = error.message;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'video-tracking-retry';
+    retry.textContent = 'Retry tracking';
+    retry.onclick = () => {
+      document.querySelectorAll('.video-tracking-retry').forEach(button => { button.parentElement.textContent = 'Retrying video tracking?'; });
+      initializeVideoPlayers();
+    };
+    status.append(retry);
   }));
 }
 
