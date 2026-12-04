@@ -6,7 +6,7 @@ const state = {
   expandedPostedSectionId: "",
   userSearch: "",
   institutionFilter: "",
-  userSort: "lastName-asc",
+  userSort: "login-desc",
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -23,7 +23,6 @@ const elements = {
   reconnectConstantContactButton: $("#reconnectConstantContactButton"),
   syncUsersButton: $("#syncUsersButton"),
   exportUsersButton: $("#exportUsersButton"),
-  importButton: $("#importButton"),
   signOutButton: $("#signOutButton"),
   postedList: $("#postedList"),
   usersCount: $("#usersCount"),
@@ -138,7 +137,7 @@ function renderItemSelect() {
 
 function renderPostedList() {
   if (!state.sections.length) {
-    elements.postedList.innerHTML = `<p>No editable content has been added yet. Use Import original workshop to start from the saved original Research Workshop content.</p>`;
+    elements.postedList.innerHTML = `<p>No editable content has been added yet. Add a section to begin organizing workshop materials.</p>`;
     return;
   }
 
@@ -372,9 +371,9 @@ function renderUsers() {
   }
 
   elements.usersTableBody.innerHTML = visibleUsers.map((user) => `
-    <tr>
+    <tr data-user-id="${esc(user.id)}">
       <td>
-        <strong>${esc(user.name || user.email)}</strong>
+        <button type="button" class="user-history-toggle" aria-expanded="false" aria-controls="user-history-${esc(user.id)}"><strong>${esc(user.name || user.email)}</strong><span class="history-hint">View activity</span></button>
         <small>${esc(user.email)}</small>
       </td>
       <td>${esc(userInstitution(user) || "-")}</td>
@@ -575,24 +574,6 @@ elements.exportUsersButton.addEventListener("click", () => {
     usersMessage(error.message, "error");
   } finally {
     setBusy(elements.exportUsersButton, false, "Export CSV");
-  }
-});
-
-elements.importButton.addEventListener("click", async () => {
-  if (!confirm("Reset the editable workshop materials back to the saved original content? This will replace the current sections and resources shown in the admin editor.")) return;
-  setBusy(elements.importButton, true, "Importing...");
-  try {
-    const data = await requestJson("/api/admin/library/import-source", { method: "POST" });
-    state.sections = data.sections || [];
-    state.selectedSectionId = state.sections[0] ? String(state.sections[0].id) : "";
-    state.selectedItemId = "";
-    state.expandedPostedSectionId = "";
-    render();
-    message("Original workshop materials imported. Future edits can be managed here.", "success");
-  } catch (error) {
-    message(error.message, "error");
-  } finally {
-    setBusy(elements.importButton, false, "Import original workshop");
   }
 });
 

@@ -83,3 +83,73 @@ protected download page, which assembles authenticated chunks in the browser and
 provides a Save file link. Every chunk checks access and the file version, so a
 replacement cannot silently mix old and new file contents. No additional storage
 account or environment variables are needed.
+
+
+## Lecture evaluations, certificates, and activity
+
+Each lecture section uses one visible recording/video and an evaluation resource.
+Existing evaluation links are retained in the editor as historical source data;
+participants now use the built-in `/evaluation` page instead of Constant Contact.
+The nine-question template is in `server/evaluation-template.js`. Required ratings
+are 1-5; the last two questions are optional text. The speaker is taken from the
+lecture's recording metadata (with the existing canonical catalog as fallback).
+All 13 shipped lectures have matching recordings, evaluations, and speakers.
+Sections with no speaker or multiple recordings cannot issue an evaluation until
+staff correct the section. Use a separate section for each distinct lecture.
+
+The participant must explicitly click **Open video** before the evaluation is
+unlocked. Opening slides does not unlock it. Loading the library does not count
+as opening a video. This records an open, not watch duration or verified viewing.
+Activity is prospective; historical Constant Contact responses and earlier video
+opens are not imported or inferred.
+
+First submission confirms the certificate name and abbreviated credentials once.
+That profile value is reused on later lectures. The submitted answers, completion,
+name confirmation, PDF, and issuance events commit together in one transaction.
+Duplicate submissions return the existing certificate without adding another
+response. PDFs are stored in the database, with the name, lecture title, and dates
+frozen at issuance. Re-downloads return the exact same bytes, including the original
+completion date (America/New_York). Admin downloads do not count as user downloads.
+Download activity means a request was served, not proof a file was saved locally.
+
+New schema objects:
+
+- `rws_learning_activity`: user-linked opens, completion, issuance, download requests.
+- `rws_lecture_completions`: one per user/lecture, with certificate PDF and snapshots.
+- `rws_evaluation_responses`: anonymous answers, lecture/speaker snapshots, template
+  version, and reporting month. No user ID, email, session, certificate ID, or exact
+  submission timestamp. Do not add a join from this table to a named completion.
+- `rws_users.certificate_name` and `certificate_name_confirmed_at`.
+- `rws_library_sections.learning_key`: stable lecture identity across title/slug edits.
+
+New tables have row-level security enabled with no browser/API-role policies;
+access is through the existing authenticated server and its database owner role.
+Database administrators still have database-level access. Written answers can be
+self-identifying; the form asks users to avoid personal information in comments.
+
+In admin, click a user row for activity timestamps, elapsed intervals, certificates,
+and completion counts by day. All displayed activity times use America/New_York.
+The separate response panel filters by lecture and month, paginates at 50 responses,
+and exports the entire filtered result. A separate completion CSV includes named
+users and UTC timestamps without evaluation answers.
+
+### Deployment and Supabase
+
+No new environment variables or storage buckets are required. The existing
+`RWS_DATABASE_URL` is used. The schema is applied on the first database-backed
+request after deployment; no manual Supabase table creation is needed when the
+existing database connection retains its schema-owner permissions. Alternatively,
+run `npm run db:migrate` with that database URL, or execute `backend/schema.sql`
+in the Supabase SQL Editor.
+
+The migration preserves existing users, sessions, materials, uploads, and settings.
+Issued certificates and activity are independent of resource deletion. The bundled
+certificate template is derived from the supplied SEMCME mockup; Noto Serif and its
+SIL Open Font License are included in `server/certificate-assets`. Vercel explicitly
+includes the PDF/font and evaluation/admin page assets in its server bundle.
+
+`npm test` exercises the old features and the learning flow using isolated PGlite
+and mocked integrations. `npm run test:browser` additionally runs headless Microsoft
+Edge via Playwright with fixture accounts, blocked external video traffic, and
+screenshots in ignored `tmp/certificates`. Tests never connect to Supabase or send
+emails. `npm run check` checks every production JavaScript entry point.

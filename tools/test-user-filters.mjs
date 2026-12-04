@@ -15,7 +15,9 @@ vm.runInContext(`state.users = [
   {name:'unknown@example.org', email:'unknown@example.org', memberInstitution:'', lastLoginAt:''}
 ];`, context);
 const names = () => Array.from(vm.runInContext('filteredUsers().map(user => user.email)', context));
-assert.deepEqual(names(), ['john@example.org', 'jane@example.org', 'amy@example.org', 'unknown@example.org']);
+assert.deepEqual(names(), ['jane@example.org', 'amy@example.org', 'john@example.org', 'unknown@example.org'], 'Default is most recent login first');
+element('#sortUsers').handlers.click();
+assert.equal(names()[0], 'john@example.org', 'First user click sorts surname ascending');
 element('#sortUsers').handlers.click();
 assert.equal(names()[0], 'amy@example.org', 'User header reverses surname order');
 assert.equal(element('#sortUsers')['aria-sort'], 'descending');

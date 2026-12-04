@@ -1,3 +1,4 @@
+import { installLearningRoutes } from "./learning-routes.js";
 import { resourceUrl, MAX_FILE_BYTES } from "./resource-files.js";
 import { getWorkshopSettings, saveWorkshopSettings, validateWorkshopSettings, registrationNeedsRecheck } from "./workshop-settings.js";
 import express from "express";
@@ -24,7 +25,6 @@ import {
 import { sendMagicLinkEmail } from "./mailer.js";
 import {
   clearLibraryCache,
-  getOriginalLibrary,
   getVirtualLibrary,
 } from "./library.js";
 import {
@@ -37,7 +37,6 @@ import {
   getLibraryContent,
   listUsers,
   revokeSession,
-  replaceLibraryContent,
   saveLibraryItem,
   saveLibrarySection,
   updateUserRegistrationStatus,
@@ -642,21 +641,6 @@ app.post('/api/admin/users/sync-profiles', requireDatabase, requireAdmin, async 
   } catch (error) { next(error); }
 });
 
-app.post("/api/admin/library/import-source", requireDatabase, requireAdmin, async (request, response, next) => {
-  try {
-    const current = getOriginalLibrary();
-    await replaceLibraryContent(current);
-    clearLibraryCache();
-    response.json({
-      ...publicAdminLibrary(await getLibraryContent({ includeHidden: true })),
-      source: "original",
-      importedItems: current.totalItems,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
 app.post("/api/admin/library/sections", requireDatabase, requireAdmin, async (request, response, next) => {
   try {
     const section = await saveLibrarySection(request.body || {});
@@ -797,6 +781,12 @@ app.get(
     }
   },
 );
+
+installLearningRoutes(app, { requireDatabase, requireSession, requireCurrentRegistration, requireAdmin });
+app.get('/evaluation', (request, response) => response.sendFile(path.join(rootDir, 'evaluation.html')));
+for (const file of ['evaluation.js', 'evaluation.css', 'admin-learning.js']) {
+  app.get(`/${file}`, (request, response) => response.sendFile(path.join(rootDir, file)));
+}
 
 app.get("*", (request, response) => {
   response.sendFile(path.join(rootDir, "index.html"));

@@ -2,6 +2,7 @@ const state = {
   user: null,
   library: null,
   search: "",
+  progress: { opened: {}, completions: [] },
   selectedSections: new Set(),
 };
 
@@ -16,7 +17,9 @@ const elements = {
   signOutButton: document.querySelector("#signOutButton"),
   publicLinks: document.querySelectorAll(".public-nav-link"),
   welcomeText: document.querySelector("#welcomeText"),
-  resourceCount: document.querySelector("#resourceCount"),
+  evaluationsCount: document.querySelector("#evaluationsCount"),
+  viewedCount: document.querySelector("#viewedCount"),
+  availableCount: document.querySelector("#availableCount"),
   searchInput: document.querySelector("#searchInput"),
   sectionFilterButton: document.querySelector("#sectionFilterButton"),
   sectionFilterMenu: document.querySelector("#sectionFilterMenu"),
@@ -39,6 +42,7 @@ function setAuthView(isAuthenticated) {
 async function requestJson(url, options = {}) {
   const response = await fetch(url, {
     ...options,
+    signal: options.signal || AbortSignal.timeout(45000),
     headers: {
       "Content-Type": "application/json",
       ...options.headers,
@@ -131,35 +135,36 @@ function renderLibrary() {
     const article = document.createElement("article");
     article.className = "workshop-section";
     article.id = section.id;
+    article.dataset.lectureKey = section.lectureKey;
     const recording = section.items.find(isRecording);
-    const materials = section.items.filter((item) => item !== recording);
+    const materials = section.items.filter(item => item !== recording && item.type !== 'evaluation');
+    const evaluation = section.items.find(item => item.type === 'evaluation');
     article.innerHTML = `
       <div class="section-heading">
-        <div>
-          <h3>${escapeHtml(section.name)}</h3>
-          <dl class="session-meta">
-            ${section.date ? `<div><dt>Recorded</dt><dd>${escapeHtml(section.date)}</dd></div>` : ""}
-            ${section.presenter ? `<div><dt>Presenter</dt><dd>${escapeHtml(section.presenter)}</dd></div>` : ""}
-          </dl>
-        </div>
-        <p>${section.items.length} material${section.items.length === 1 ? "" : "s"}</p>
+        <h3>${escapeHtml(section.name)}</h3>
+        <dl class="session-meta">
+          <div><dt>Recorded</dt><dd>${escapeHtml(section.date || 'Not specified')}</dd></div>
+          <div><dt>Presenter</dt><dd>
+            <details class="presenter-details">
+              <summary><span>${escapeHtml(section.presenter || 'Not specified')}</span><span class="presenter-toggle" aria-hidden="true">+</span></summary>
+              <p>${escapeHtml(section.presenter || 'Not specified')}</p>
+            </details>
+          </dd></div>
+        </dl>
       </div>
-      <div class="workshop-content">
-        ${recording ? renderRecordingPreview(recording) : ""}
-        <div class="material-list"></div>
+      ${recording ? renderRecordingPreview(recording, section) : '<div class="recording-card recording-unavailable">No video matches this search.</div>'}
+      <div class="supporting-materials">
+        ${materials.length ? `<details class="resource-details"><summary>Slides &amp; supporting materials <span>${materials.length}</span></summary><div class="material-list"></div></details>` : '<p>No additional materials</p>'}
       </div>
+      <div class="lecture-footer"><div class="evaluation-slot"></div><div class="lecture-actions"></div></div>
     `;
-
-    const list = article.querySelector(".material-list");
-    materials.forEach((item) => {
-      list.append(renderMaterialLink(item));
-    });
-    if (!materials.length && recording) {
-      list.remove();
-    }
-
+    const list = article.querySelector('.material-list');
+    materials.forEach(item => list.append(renderMaterialLink(item, section)));
+    if (evaluation) article.querySelector('.evaluation-slot').append(renderMaterialLink(evaluation, section));
     elements.sectionList.append(article);
   });
+
+  updateLearningControls();
 
   const total = sections.reduce(
     (sum, section) => sum + section.items.length,
@@ -175,46 +180,104 @@ function isRecording(item) {
   return item.embedUrl || ["recording", "video"].includes(String(item.type || "").toLowerCase());
 }
 
-function renderRecordingPreview(item) {
-  const media = item.embedUrl
-    ? `
-      <iframe
-        src="${escapeAttribute(item.embedUrl)}"
-        title="${escapeAttribute(item.title)}"
-        loading="lazy"
-        referrerpolicy="strict-origin-when-cross-origin"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        allowfullscreen>
-      </iframe>
-    `
-    : `<a href="${escapeAttribute(item.url)}" target="_blank" rel="noopener">Open recording</a>`;
-
-  return `
-    <div class="recording-card">
-      <div class="recording-media">${media}</div>
-      <div class="recording-body">
-        <strong>${escapeHtml(item.title)}</strong>
-      </div>
+function renderRecordingPreview(item, section) {
+  return `<div class="recording-card">
+    <div class="recording-media" data-video-container>
+      <button type="button" class="open-video-button" data-open-material="${escapeAttribute(item.id)}" data-lecture="${escapeAttribute(section.lectureKey)}">Open video</button>
     </div>
-  `;
+    <div class="recording-body"><strong>${escapeHtml(item.title)}</strong><p class="learning-message" role="status"></p></div>
+  </div>`;
 }
 
-function renderMaterialLink(item) {
-  const link = document.createElement("a");
+function renderMaterialLink(item, section) {
+  const evaluation = item.type === 'evaluation';
+  const link = document.createElement(evaluation ? 'button' : 'a');
   link.className = `material-link material-${escapeAttribute(String(item.type || "resource").toLowerCase())}`;
-  link.href = item.url;
-  link.target = "_blank";
-  link.rel = "noopener";
-  link.innerHTML = `
-    <span class="material-type">${escapeHtml(materialTypeLabel(item))}</span>
-    <span class="material-text">
-      <strong>${escapeHtml(item.title)}</strong>
-      <small>${escapeHtml([item.speaker, item.date].filter(Boolean).join(" - "))}</small>
-    </span>
-    <span class="material-arrow" aria-hidden="true">→</span>
-  `;
+  link.dataset.lecture = section.lectureKey;
+  if (evaluation) {
+    link.type = 'button';
+    link.dataset.evaluation = section.lectureKey;
+  } else {
+    link.href = item.url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.dataset.openMaterial = item.id;
+  }
+  link.innerHTML = `<span class="material-type">${escapeHtml(materialTypeLabel(item))}</span>
+    <span class="material-text"><strong>${escapeHtml(item.title)}</strong>
+    ${evaluation ? '<small class="evaluation-state"></small>' : ''}</span>`;
   return link;
 }
+
+function updateProgressSummary() {
+  elements.evaluationsCount.textContent = new Set(state.progress.completions.map(c => c.lectureKey)).size;
+  elements.viewedCount.textContent = Object.keys(state.progress.opened).length;
+  elements.availableCount.textContent = (state.library?.sections || []).filter(s => s.items.some(isRecording)).length;
+}
+
+function updateLearningControls() {
+  updateProgressSummary();
+  document.querySelectorAll('[data-evaluation]').forEach(button => {
+    const key = button.dataset.evaluation;
+    const done = state.progress.completions.find(c => c.lectureKey === key);
+    const unlocked = Boolean(state.progress.opened[key]);
+    button.disabled = !unlocked || Boolean(done);
+    button.querySelector('.evaluation-state').textContent = done ? 'Evaluation completed' : unlocked ? 'Ready to complete' : 'Open the video to unlock';
+  });
+  document.querySelectorAll('[data-lecture-key]').forEach(section => {
+    const completion = state.progress.completions.find(c => c.lectureKey === section.dataset.lectureKey);
+    section.querySelector('.lecture-actions').innerHTML = completion ? certificateLink(completion) : '';
+  });
+  const history = document.querySelector('#certificateHistory');
+  history.hidden = !state.progress.completions.length;
+  document.querySelector('#certificateList').innerHTML = state.progress.completions.map(c => `<li><span>${escapeHtml(c.lectureTitle)}</span>${certificateLink(c)}</li>`).join('');
+}
+function certificateLink(completion) {
+  const date = new Date(completion.completedAt).toLocaleDateString('en-US', { timeZone: 'America/New_York' });
+  return `<a class="certificate-download" href="${escapeAttribute(completion.downloadUrl)}">Download certificate</a><small>Completed ${escapeHtml(date)}</small>`;
+}
+async function refreshProgress() {
+  state.progress = await requestJson('/api/learning/progress');
+  updateLearningControls();
+}
+elements.sectionList.addEventListener('click', async event => {
+  const evaluation = event.target.closest('[data-evaluation]');
+  if (evaluation && !evaluation.disabled) {
+    window.location.href = `/evaluation?lecture=${encodeURIComponent(evaluation.dataset.evaluation)}`;
+    return;
+  }
+  const control = event.target.closest('[data-open-material]');
+  if (!control) return;
+  event.preventDefault();
+  if (control.dataset.busy) return;
+  control.dataset.busy = 'true';
+  const section = control.closest('.workshop-section');
+  const status = section.querySelector('.learning-message') || elements.sourceNote;
+  const isInline = Boolean(control.closest('[data-video-container]'));
+  // Open the tab during the click so the browser does not block it after the request.
+  const tab = isInline ? null : window.open('about:blank', '_blank');
+  if (tab) tab.opener = null;
+  status.hidden = false;
+  status.textContent = 'Opening material...';
+  try {
+    const data = await requestJson(`/api/learning/lectures/${encodeURIComponent(control.dataset.lecture)}/materials/${encodeURIComponent(control.dataset.openMaterial)}/open`, { method: 'POST' });
+    if (isInline) {
+      const container = control.closest('[data-video-container]');
+      if (data.embedUrl) {
+        container.innerHTML = `<iframe src="${escapeAttribute(data.embedUrl)}" title="Lecture recording" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`;
+      } else {
+        container.innerHTML = `<a href="${escapeAttribute(data.url)}" target="_blank" rel="noopener">Continue to recording</a>`;
+      }
+    } else if (tab) tab.location.href = data.url;
+    else window.location.href = data.url;
+    status.textContent = 'Material opened.';
+    await refreshProgress();
+  } catch (error) {
+    if (tab) tab.close();
+    status.textContent = error.message;
+  } finally { delete control.dataset.busy; }
+});
+window.addEventListener('focus', () => { if (state.user) refreshProgress().catch(() => {}); });
 
 function materialTypeLabel(item) {
   const type = String(item.type || "resource").toLowerCase();
@@ -232,8 +295,7 @@ function materialTypeLabel(item) {
 }
 
 function updateLibrarySummary() {
-  const total = state.library?.totalItems || 0;
-  elements.resourceCount.textContent = String(total);
+  updateProgressSummary();
 
   const searchActive = state.search.trim() || state.selectedSections.size;
   elements.sourceNote.textContent = state.library?.warning || "";
@@ -250,7 +312,7 @@ function updateLibrarySummary() {
 async function loadLibrary() {
   setLoading(true);
   try {
-    state.library = await requestJson("/api/library");
+    [state.library, state.progress] = await Promise.all([requestJson("/api/library"), requestJson("/api/learning/progress")]);
     renderSectionFilter();
     updateLibrarySummary();
     renderLibrary();

@@ -3,10 +3,22 @@
   "builds": [
     {
       "src": "server/server.js",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "includeFiles": [
+          "server/certificate-assets/**",
+          "evaluation.html",
+          "evaluation.js",
+          "evaluation.css",
+          "admin-learning.js"
+        ]
+      }
     }
   ],
   "routes": [
-    { "src": "/(.*)", "dest": "/server/server.js" }
+    {
+      "src": "/(.*)",
+      "dest": "/server/server.js"
+    }
   ]
 }

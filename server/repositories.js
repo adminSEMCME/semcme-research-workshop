@@ -278,8 +278,8 @@ export async function saveLibrarySection(section) {
   if (!section.id) {
     const result = await query(
       `
-        INSERT INTO rws_library_sections (name, slug, description, display_order, is_visible)
-        VALUES ($1, $2, $3, $4, $5)
+        INSERT INTO rws_library_sections (name, slug, description, display_order, is_visible, learning_key)
+        VALUES ($1, $2, $3, $4, $5, $6)
         RETURNING *
       `,
       [
@@ -287,7 +287,8 @@ export async function saveLibrarySection(section) {
         slug,
         String(section.description || "").trim() || null,
         Number(section.displayOrder || section.display_order || 0),
-        section.isVisible ?? section.is_visible ?? true
+        section.isVisible ?? section.is_visible ?? true,
+        'lecture-' + randomToken(16)
       ]
     );
     return result.rows[0];
@@ -373,8 +374,8 @@ export async function replaceLibraryContent(library) {
     for (const [sectionIndex, section] of (library.sections || []).entries()) {
       const sectionResult = await client.query(
         `
-          INSERT INTO rws_library_sections (name, slug, description, display_order, is_visible)
-          VALUES ($1, $2, $3, $4, TRUE)
+          INSERT INTO rws_library_sections (name, slug, description, display_order, is_visible, learning_key)
+          VALUES ($1, $2, $3, $4, TRUE, $2)
           RETURNING *
         `,
         [

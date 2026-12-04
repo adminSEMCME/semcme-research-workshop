@@ -238,15 +238,25 @@
           </div>
         </section>
 
-        <section class="panel reset-panel">
-          <div>
-            <h2>Reset workshop content</h2>
-            <p>This replaces the editable workshop sections and resources with the saved original Research Workshop Series content.</p>
+        <section class="panel evaluation-report-panel">
+          <h2>Lecture evaluations and certificates</h2>
+          <p>Review anonymous answers by lecture and month. Named completion and certificate activity are available by opening a user row above.</p>
+          <div class="report-filters">
+            <label>Lecture<select id="responseLecture"><option value="">All lectures</option></select></label>
+            <label>Response month<input id="responseMonth" type="month" /></label>
+            <button type="button" id="loadResponses" class="secondary-button">View responses</button>
+            <a id="exportResponses" class="report-export" href="/api/admin/learning/responses.csv">Export responses CSV</a>
+            <a class="report-export" href="/api/admin/learning/completions.csv">Export completions CSV</a>
           </div>
-          <button class="danger-button solid-danger-button" id="importButton" type="button" data-tooltip="Reset editable content back to the saved original workshop.">Import original workshop</button>
+          <p class="message" id="responseStatus" role="status"></p>
+          <p class="report-privacy">Anonymous answers contain no account identifiers or exact submission times. The month is retained for reporting. Comments are shown as submitted.</p>
+          <div id="responseList"></div>
+          <div class="report-pagination" hidden id="responsePagination"><button id="previousResponses" type="button" class="secondary-button">Previous</button><span id="responsePage"></span><button id="nextResponses" type="button" class="secondary-button">Next</button></div>
         </section>
+
       </section>
     </main>
     <script src="admin.js" type="module"></script>
+    <script src="admin-learning.js" type="module"></script>
   </body>
 </html>

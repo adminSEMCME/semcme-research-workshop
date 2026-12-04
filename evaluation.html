@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lecture Evaluation | SEMCME</title><link rel="stylesheet" href="evaluation.css" /></head>
+<body>
+  <nav class="back-nav"><a href="/">Back to workshop materials</a></nav>
+  <main class="evaluation-card">
+    <header><img src="/assets/semcme_logo.png" alt="Southeast Michigan Center for Medical Education" />
+      <hr /><p class="intro">*** Please take a moment to complete this evaluation and provide your feedback ***</p>
+      <h1 id="lectureTitle">Lecture evaluation</h1><p id="speaker"></p>
+    </header>
+    <p id="pageStatus" role="status">Loading evaluation...</p>
+    <form id="evaluationForm" hidden>
+      <p class="privacy-note">Your answers are anonymous. Your account records completion and certificate issuance separately. Please avoid identifying yourself in written comments.</p>
+      <div id="questions"></div>
+      <footer class="evaluation-footer">
+        <p>Thank you for completing this evaluation!</p>
+        <p>If you have any questions about this program,<br />please reach out to Caroline Szydlowski at <a href="mailto:cszydlowski@semcme.org">cszydlowski@semcme.org</a></p>
+        <p>Visit our website at <a href="https://semcme.org" target="_blank" rel="noopener">semcme.org</a> for information on our upcoming programs.</p>
+      </footer>
+      <section id="certificateNameSection" class="certificate-confirmation" hidden>
+        <h2>Confirm your certificate name once</h2>
+        <p>This name will be saved for all future certificates. Include only abbreviated credentials, such as MD, PhD, or MPH.</p>
+        <label for="certificateName">Name and credentials</label>
+        <input id="certificateName" name="certificateName" maxlength="100" autocomplete="name" placeholder="Shane Ross, MD, PhD" />
+        <label class="confirm-check"><input id="confirmName" type="checkbox" /> I confirm this is the name to use on my certificates.</label>
+      </section>
+      <p id="savedName" class="privacy-note" hidden></p>
+      <p id="submitStatus" role="status"></p>
+      <button id="submitButton" type="submit">Submit Evaluation</button>
+    </form>
+    <section id="completion" hidden><h2>Evaluation completed</h2>
+      <p>Your certificate is ready. You can download it again anytime from the workshop materials.</p>
+      <p id="completionDate"></p><a id="downloadCertificate" class="primary-link">Download certificate</a>
+    </section>
+  </main>
+  <script src="evaluation.js" type="module"></script>
+</body>
+</html>

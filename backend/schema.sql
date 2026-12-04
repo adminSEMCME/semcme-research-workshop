@@ -136,3 +136,49 @@ CREATE TABLE IF NOT EXISTS rws_resource_uploads (
   file_data BYTEA NOT NULL DEFAULT ''::bytea,
   created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Lecture learning records. Additive: existing user and library data stay intact.
+ALTER TABLE rws_users ADD COLUMN IF NOT EXISTS certificate_name TEXT;
+ALTER TABLE rws_users ADD COLUMN IF NOT EXISTS certificate_name_confirmed_at TIMESTAMPTZ;
+ALTER TABLE rws_library_sections ADD COLUMN IF NOT EXISTS learning_key TEXT;
+UPDATE rws_library_sections SET learning_key = slug WHERE learning_key IS NULL;
+
+CREATE TABLE IF NOT EXISTS rws_learning_activity (
+  id UUID PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES rws_users(id) ON DELETE CASCADE,
+  lecture_key TEXT NOT NULL,
+  lecture_title TEXT NOT NULL,
+  material_id TEXT,
+  material_title TEXT,
+  event_type TEXT NOT NULL CHECK (event_type IN ('video_opened','material_opened','evaluation_opened','evaluation_completed','certificate_issued','certificate_downloaded')),
+  occurred_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_rws_activity_user_lecture ON rws_learning_activity(user_id, lecture_key, occurred_at);
+
+CREATE TABLE IF NOT EXISTS rws_lecture_completions (
+  id UUID PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES rws_users(id) ON DELETE CASCADE,
+  lecture_key TEXT NOT NULL,
+  lecture_title TEXT NOT NULL,
+  speaker TEXT NOT NULL,
+  certificate_name TEXT NOT NULL,
+  completed_at TIMESTAMPTZ NOT NULL,
+  issued_at TIMESTAMPTZ NOT NULL,
+  certificate_pdf BYTEA NOT NULL,
+  template_version INTEGER NOT NULL,
+  UNIQUE(user_id, lecture_key)
+);
+-- Deliberately no user/completion/certificate/session IDs or exact submission time.
+CREATE TABLE IF NOT EXISTS rws_evaluation_responses (
+  id UUID PRIMARY KEY,
+  lecture_key TEXT NOT NULL,
+  lecture_title TEXT NOT NULL,
+  speaker TEXT NOT NULL,
+  response_month DATE NOT NULL,
+  template_version INTEGER NOT NULL,
+  answers JSONB NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rws_responses_lecture_month ON rws_evaluation_responses(lecture_key,response_month);
+ALTER TABLE rws_learning_activity ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rws_lecture_completions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE rws_evaluation_responses ENABLE ROW LEVEL SECURITY;

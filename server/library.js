@@ -251,12 +251,13 @@ function normalizeSections(sections, source) {
       return {
         name: details.name,
         id: section.slug || slugify(details.name),
-        presenter: details.speaker,
+        lectureKey: section.learning_key || section.slug || slugify(details.name),
+        presenter: (section.items || []).find(item => ['video', 'recording'].includes(item.type || item.itemType || item.item_type))?.speaker || details.speaker,
         date: details.date,
         items: (section.items || []).map((item, index) => ({
           id: String(item.id || `${details.name}-${item.title}-${index}`).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
           title: cleanMaterialTitle(item),
-          speaker: details.speaker || item.speaker || "",
+          speaker: item.speaker || details.speaker || "",
           date: details.date || item.date || item.resource_date || "",
           url: item.url,
           type: item.type || item.itemType || item.item_type || "resource",
@@ -279,6 +280,7 @@ function normalizeManagedSections(sections) {
     sections.map((section) => ({
       name: section.name,
       slug: section.slug,
+      learning_key: section.learning_key,
       items: section.items.map((item) => ({
         id: item.id,
         title: item.title,
@@ -302,12 +304,11 @@ export async function getVirtualLibrary({ force = false } = {}) {
 
   try {
     const managedSections = await getLibraryContent();
-    if (managedSections.some((section) => section.items.length)) {
+    // An intentionally empty/hidden managed catalog must not reveal the original copy.
+    if (managedSections.length || (await getLibraryContent({ includeHidden: true })).length) {
       cache.value = normalizeManagedSections(managedSections);
-      if (cache.value.totalItems > 0) {
-        cache.loadedAt = Date.now();
-        return cache.value;
-      }
+      cache.loadedAt = Date.now();
+      return cache.value;
     }
   } catch (error) {
     if (config.nodeEnv !== "production") {

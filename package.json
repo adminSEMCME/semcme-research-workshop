@@ -8,17 +8,21 @@
     "dev": "node --watch server/server.js",
     "db:migrate": "node server/migrate.js",
     "start:prod": "node server/migrate.js && node server/server.js",
-    "test": "node tools/test-constant-contact-requests.mjs && node tools/test-admin-updates.mjs",
-    "check": "node --check admin.js && node --check app.js && node --check resource-download.js && node --check server/server.js && node --check server/repositories.js && node --check server/constantContact.js && node --check server/constant-contact-requests.js && node --check server/workshop-settings.js && node --check server/resource-files.js && node --check server/library.js"
+    "test": "node tools/test-constant-contact-requests.mjs && node tools/test-admin-updates.mjs && node tools/test-user-filters.mjs && node tools/test-learning.mjs",
+    "check": "node --check admin.js && node --check app.js && node --check resource-download.js && node --check server/server.js && node --check server/repositories.js && node --check server/constantContact.js && node --check server/constant-contact-requests.js && node --check server/workshop-settings.js && node --check server/resource-files.js && node --check server/library.js && node --check evaluation.js && node --check admin-learning.js && node --check server/learning.js && node --check server/learning-routes.js && node --check server/certificates.js && node --check server/evaluation-template.js",
+    "test:browser": "node tools/test-learning.mjs --browser"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "nodemailer": "^9.0.3",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.13.1"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.16"
+    "@electric-sql/pglite": "^0.5.16",
+    "playwright": "^1.65.2"
   }
 }

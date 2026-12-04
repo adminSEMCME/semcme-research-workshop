@@ -1058,3 +1058,85 @@ a:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+.open-video-button { height: 100%; width: 100%; min-height: 220px; border: 0; background: #123858; color: #fff; font: inherit; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+.open-video-button:hover { background: #1c527c; }
+.open-video-button:focus-visible { outline: 4px solid #e9a432; outline-offset: -6px; }
+button.material-link { border: 0; border-bottom: 1px solid #e9eef2; width: 100%; text-align: left; font: inherit; cursor: pointer; }
+button.material-link:disabled { background: #eef1f3; color: #66717c; opacity: .7; cursor: not-allowed; }
+.evaluation-state { font-weight: 700; }
+.learning-message { font-size: .9rem; margin: 8px 0 0; }
+.lecture-actions { padding: 0 24px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.lecture-actions:empty { display: none; }
+.certificate-download { display: inline-block; background: #124f78; color: white; padding: 10px 16px; border-radius: 6px; text-decoration: none; }
+.certificate-history { margin: 16px 0; padding: 20px; background: white; border: 1px solid #d5e0e6; border-radius: 8px; }
+.certificate-history summary { cursor: pointer; font-weight: 700; }
+.certificate-history ul { padding: 0; list-style: none; }
+.certificate-history li { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; border-top: 1px solid #d5e0e6; padding: 16px 0; }
+.certificate-history li > span { flex: 1 1 300px; }
+/* Participant dashboard and aligned lecture cards. */
+.library-hero { align-items: center; grid-template-columns: minmax(0, 1fr) minmax(420px, .85fr); }
+.progress-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border: 1px solid #d5e0e6; border-radius: 10px; background: white; overflow: hidden; }
+.progress-summary > div { padding: 20px 16px; border-top: 3px solid var(--blue); }
+.progress-summary > div + div { border-left: 1px solid #e1e8ee; }
+.progress-summary dd { margin: 0 0 8px; color: var(--blue); font-family: Oswald, sans-serif; font-size: 36px; line-height: 1.1; }
+.progress-summary dt { color: var(--navy); font-weight: 700; font-size: 14px; line-height: 1.4; }
+.progress-summary small { display: block; margin-top: 5px; color: #647182; font-size: 11px; }
+.about-course { padding: 24px 28px; border-left-width: 1px; border-radius: 10px; box-shadow: none; }
+.about-course h2, .about-course p, .about-course ul { max-width: none; margin-left: 0; margin-right: 0; }
+.about-course h2 { font-size: 20px; text-transform: none; letter-spacing: 0; }
+.about-course .course-intro { margin-bottom: 16px; max-width: 105ch; }
+.course-details > summary { color: var(--blue); font-weight: 700; cursor: pointer; }
+.course-details-body { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e1e8ee; max-width: 110ch; }
+.about-course .about-contact { text-align: left; }
+.section-list { align-items: stretch; gap: 24px; }
+.workshop-section { display: grid; grid-template-rows: auto auto auto 1fr; min-width: 0; border-top-width: 3px; border-radius: 10px; box-shadow: 0 4px 14px rgba(20, 48, 75, .05); }
+@supports (grid-template-rows: subgrid) {
+  .workshop-section { grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; }
+}
+.section-heading { display: block; padding: 20px; min-width: 0; }
+.section-heading h3 { font-size: 20px; line-height: 1.35; min-height: 2.7em; margin: 0; overflow-wrap: anywhere; }
+.session-meta { margin-top: 16px; }
+.session-meta > div { grid-template-columns: 68px minmax(0, 1fr); gap: 10px; }
+.session-meta dd { min-width: 0; }
+.presenter-details summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.presenter-details summary::-webkit-details-marker { display: none; }
+.presenter-details summary > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.presenter-toggle { color: var(--blue); font-size: 18px; font-weight: 700; }
+.presenter-details[open] .presenter-toggle { transform: rotate(45deg); }
+.presenter-details p { margin: 8px 0 0; font-size: inherit; color: inherit; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.recording-card { align-content: start; min-width: 0; }
+.recording-media, .open-video-button { min-height: 0; }
+.recording-media { width: 100%; }
+.open-video-button { display: grid; place-content: center; gap: 12px; background: linear-gradient(135deg, #103858, #07599b); }
+.open-video-button::before { content: '\25B6'; display: grid; place-content: center; justify-self: center; width: 56px; height: 56px; border: 1px solid #ffffff70; border-radius: 50%; font-size: 22px; padding-left: 3px; }
+.recording-body { padding: 12px 20px; }
+.learning-message { min-height: 1.4em; line-height: 1.4; margin: 0; }
+.recording-unavailable { padding: 24px; color: #647182; }
+.supporting-materials { border-top: 1px solid #e1e8ee; min-width: 0; }
+.supporting-materials > p { margin: 0; padding: 16px 20px; color: #647182; font-size: 14px; }
+.resource-details > summary { padding: 16px 20px; cursor: pointer; color: var(--blue); font-weight: 700; font-size: 14px; }
+.resource-details > summary > span { float: right; color: #647182; }
+.material-link { grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; padding: 14px 20px; min-height: 0; }
+.material-type { grid-column: auto; font-size: 10px; min-width: 0; }
+.material-text { min-width: 0; overflow-wrap: anywhere; }
+.material-text strong { font-size: 14px; line-height: 1.4; }
+.lecture-footer { background: #f8fafc; border-top: 1px solid #e1e8ee; min-width: 0; }
+.lecture-footer button.material-link { background: transparent; }
+.lecture-footer button.material-link:disabled { background: #f0f3f6; opacity: 1; }
+.lecture-actions { padding: 16px 20px; gap: 8px; }
+.evaluation-state { margin-top: 5px; }
+@media (max-width: 1200px) {
+  .library-hero { grid-template-columns: 1fr; }
+  .progress-summary { max-width: 680px; width: 100%; }
+  .section-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .section-list { grid-template-columns: minmax(0, 1fr); }
+  .workshop-section { grid-row: auto; grid-template-rows: auto auto auto auto; }
+  .section-heading h3 { min-height: 0; }
+  .about-course { padding: 20px; }
+  .progress-summary > div { padding: 16px 10px; }
+  .progress-summary dt { font-size: 12px; }
+  .progress-summary dd { font-size: 30px; }
+}
