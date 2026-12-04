@@ -116,6 +116,17 @@ try {
   assert.equal((await request('/api/admin/learning/responses', 'GET', undefined, cookie)).status, 401);
   const report = await (await request('/api/admin/learning/responses', 'GET', undefined, adminCookie)).json();
   assert.equal(report.total, 2);
+  assert.equal((await request('/api/admin/learning/response-summary', 'GET', undefined, cookie)).status, 401);
+  const summary = await (await request('/api/admin/learning/response-summary', 'GET', undefined, adminCookie)).json();
+  assert.equal(summary.summaries.length, 13);
+  const firstSummary = summary.summaries.find(s => s.key === first.lectureKey);
+  assert.equal(firstSummary.total, 1);
+  assert.deepEqual(firstSummary.ratings[0], [0, 0, 0, 0, 1]);
+  assert.deepEqual(firstSummary.ratings[1], [0, 0, 0, 1, 0]);
+  assert.deepEqual(firstSummary.comments, [[answers.q8], [answers.q9]]);
+  assert.equal(firstSummary.questions.length, 9);
+  assert.equal(JSON.stringify(summary).includes(user.email), false);
+
   assert.equal(JSON.stringify(report).includes(user.email), false);
   const columns = (await db.query("SELECT column_name FROM information_schema.columns WHERE table_name='rws_evaluation_responses'")).rows.map(r => r.column_name);
   assert.ok(!columns.some(name => /user|email|completed_at|created_at|certificate|session/.test(name)), 'Anonymous answers have no account identifiers or precise timestamps');
@@ -228,8 +239,9 @@ try {
     await page.locator('.lecture-history summary').first().click();
     await page.locator('.users-panel').screenshot({ path: 'tmp/certificates/admin-history.png' });
     await page.locator('#loadResponses').click();
-    await page.locator('.anonymous-response').first().waitFor();
-    await page.locator('.anonymous-response summary').first().click();
+    await page.locator('.lecture-evaluation-report').first().waitFor();
+    assert.equal(await page.locator('.question-total').count(), 13 * 7);
+    assert.equal(await page.locator('.raw-submissions').count(), 13);
     await page.locator('.evaluation-report-panel').screenshot({ path: 'tmp/certificates/admin-responses.png' });
     assert.equal(await page.locator('#responseList script').count(), 0);
     assert.deepEqual(errors, [], 'No browser JavaScript errors');

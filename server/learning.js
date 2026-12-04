@@ -120,6 +120,24 @@ export async function evaluationReport({ lecture = '', month = '', page = 1, exp
   const lectures = (await query('SELECT DISTINCT lecture_key,lecture_title FROM rws_evaluation_responses ORDER BY lecture_title')).rows;
   return { total: count, responses: rows.rows, lectures };
 }
+export async function evaluationSummary(filters = {}) {
+  const report = await evaluationReport({ ...filters, exportAll: true });
+  const library = await getVirtualLibrary();
+  const groups = new Map(library.sections.filter(s => s.items.some(i => i.type === 'evaluation')).map(s => [s.lectureKey, {
+    key: s.lectureKey, title: s.name, speaker: String(s.presenter || '').split(/\s+[\u2013\u2014-]\s*/)[0], responses: []
+  }]));
+  for (const row of report.responses) {
+    if (!groups.has(row.lecture_key)) groups.set(row.lecture_key, { key: row.lecture_key, title: row.lecture_title, speaker: row.speaker, responses: [] });
+    groups.get(row.lecture_key).responses.push(row);
+  }
+  const lectures = [...groups.values()].map(g => ({ lecture_key: g.key, lecture_title: g.title }));
+  const summaries = [...groups.values()].filter(g => !filters.lecture || g.key === filters.lecture).map(g => ({
+    ...g, questions: evaluationQuestions(g.speaker), total: g.responses.length,
+    ratings: Array.from({ length: 7 }, (_, i) => Array.from({ length: 5 }, (_, j) => g.responses.filter(r => r.answers[`q${i + 1}`] === j + 1).length)),
+    comments: [8, 9].map(i => g.responses.map(r => r.answers[`q${i}`]).filter(text => text?.trim()))
+  }));
+  return { total: report.total, lectures, summaries };
+}
 export async function completionReport() {
   return (await query(`SELECT u.full_name,u.email,c.lecture_title,c.certificate_name,c.completed_at,c.issued_at,
     (SELECT MIN(a.occurred_at) FROM rws_learning_activity a WHERE a.user_id=c.user_id AND a.lecture_key=c.lecture_key AND a.event_type='video_opened') AS video_opened_at,

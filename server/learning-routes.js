@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { learningProgress, openMaterial, openEvaluation, submitEvaluation, certificateDownload,
-  userLearningHistory, evaluationReport, completionReport, csv } from './learning.js';
+  userLearningHistory, evaluationSummary, evaluationReport, completionReport, csv } from './learning.js';
 
 const route = handler => (req, res, next) => Promise.resolve(handler(req, res)).catch(next);
 const noCache = (req, res, next) => { res.setHeader('Cache-Control', 'private, no-store'); next(); };
@@ -25,6 +25,7 @@ export function installLearningRoutes(app, { requireDatabase, requireSession, re
     const pdf = await certificateDownload(req.params.userId, req.params.id, { admin: true });
     res.type('pdf').attachment('SEMCME-lecture-certificate.pdf').send(pdf);
   }));
+  admin.get('/response-summary', route(async (req, res) => res.json(await evaluationSummary({ lecture: req.query.lecture, month: req.query.month }))));
   admin.get('/responses', route(async (req, res) => res.json(await evaluationReport({ lecture: req.query.lecture, month: req.query.month, page: req.query.page }))));
   admin.get('/responses.csv', route(async (req, res) => {
     const report = await evaluationReport({ ...req.query, exportAll: true });

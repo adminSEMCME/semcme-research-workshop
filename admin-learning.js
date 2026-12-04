@@ -44,25 +44,43 @@ $('#usersTableBody').addEventListener('click', async event => {
 let page = 1, generation = 0;
 const query = () => new URLSearchParams({ lecture: $('#responseLecture').value, month: $('#responseMonth').value, page });
 function exportLink() { $('#exportResponses').href = `/api/admin/learning/responses.csv?${query()}`; }
+function ratingLabel(question, rating) {
+  const endpoints = [0, 5].includes(question) ? ['Poor', 'Excellent'] : question === 6 ? ['Definitely Not', 'Definitely Yes'] : ['Strongly Disagree', 'Strongly Agree'];
+  return `${rating}${rating === 1 ? ' - ' + endpoints[0] : rating === 5 ? ' - ' + endpoints[1] : ''}`;
+}
+function reportMarkup(report) {
+  const exportQuery = new URLSearchParams({ lecture: report.key, month: $('#responseMonth').value });
+  return `<section class="lecture-evaluation-report">
+    <header><h3>${esc(report.title)}</h3><span class="submission-count">${report.total} submissions</span></header>
+    <h4>Aggregated totals</h4><div class="rating-totals">
+    ${report.questions.slice(0, 7).map((question, i) => `<section class="question-total"><h5>${esc(question)}</h5>
+      <table><thead><tr><th scope="col">Response</th><th scope="col">Count</th></tr></thead><tbody>
+      ${[5, 4, 3, 2, 1].map(rating => `<tr><td>${esc(ratingLabel(i, rating))}</td><td>${report.ratings[i][rating - 1]}</td></tr>`).join('')}
+      </tbody></table></section>`).join('')}</div>
+    ${report.questions.slice(7).map((question, i) => `<section class="written-question"><h4>${esc(question)}</h4>
+      ${report.comments[i].length ? `<ul class="written-responses" tabindex="0" aria-label="Written responses">${report.comments[i].map(comment => `<li>${esc(comment)}</li>`).join('')}</ul>` : '<p>No written responses.</p>'}</section>`).join('')}
+    <header class="raw-heading"><h4>Raw submissions</h4><a class="primary-button" href="/api/admin/learning/responses.csv?${exportQuery}">Export CSV</a></header>
+    <div class="raw-submissions" tabindex="0" aria-label="Raw anonymous submissions"><table><thead><tr>${report.questions.map(q => `<th scope="col">${esc(q)}</th>`).join('')}<th scope="col">Month</th></tr></thead>
+    <tbody>${report.responses.map(row => `<tr>${Array.from({ length: 9 }, (_, i) => `<td>${esc(i < 7 ? ratingLabel(i, row.answers[`q${i + 1}`]) : row.answers[`q${i + 1}`] || 'No comment')}</td>`).join('')}<td>${esc(row.month)}</td></tr>`).join('')}</tbody></table>
+    ${report.total ? '' : '<p>No submissions yet.</p>'}</div></section>`;
+}
 async function loadResponses() {
   const thisGeneration = ++generation;
   $('#responseStatus').className = 'message';
   $('#responseStatus').textContent = 'Loading anonymous responses...';
   exportLink();
   try {
-    const data = await request(`/api/admin/learning/responses?${query()}`);
+    const data = await request(`/api/admin/learning/response-summary?${query()}`);
     if (generation !== thisGeneration) return;
     const selected = $('#responseLecture').value;
     $('#responseLecture').innerHTML = '<option value="">All lectures</option>' + data.lectures.map(l => `<option value="${esc(l.lecture_key)}">${esc(l.lecture_title)}</option>`).join('');
     $('#responseLecture').value = selected;
-    const labels = ['Overall experience', 'Scope and content', 'Understanding', 'Speaker', 'Level of information', 'Information quality', 'Recommend to a colleague', 'Comments and suggestions', 'Future topics'];
-    $('#responseList').innerHTML = data.responses.map(row => `<details class="anonymous-response"><summary>${esc(row.lecture_title)} <span>${esc(row.month)} · Anonymous response</span></summary>
-      <p>Speaker: ${esc(row.speaker)}</p><dl>${labels.map((label, i) => `<div><dt>${i + 1}. ${label}</dt><dd>${i < 7 ? esc(row.answers[`q${i + 1}`]) + ' / 5' : esc(row.answers[`q${i + 1}`] || 'No comment')}</dd></div>`).join('')}</dl></details>`).join('');
+    $('#responseList').innerHTML = data.summaries.map(reportMarkup).join('');
     $('#responseStatus').textContent = `${data.total} anonymous response${data.total === 1 ? '' : 's'}.`;
-    $('#responsePagination').hidden = data.total <= 50;
-    $('#responsePage').textContent = `Page ${page} of ${Math.max(1, Math.ceil(data.total / 50))}`;
-    $('#previousResponses').disabled = page <= 1;
-    $('#nextResponses').disabled = page * 50 >= data.total;
+    $('#responsePagination').hidden = true;
+    document.querySelectorAll('.written-responses').forEach(list => {
+      if (list.children.length > 5) list.style.maxHeight = `${list.children[5].offsetTop - list.children[0].offsetTop}px`;
+    });
   } catch (error) {
     if (generation !== thisGeneration) return;
     $('#responseStatus').className = 'message error';
