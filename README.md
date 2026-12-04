@@ -97,9 +97,11 @@ All 13 shipped lectures have matching recordings, evaluations, and speakers.
 Sections with no speaker or multiple recordings cannot issue an evaluation until
 staff correct the section. Use a separate section for each distinct lecture.
 
-The participant must explicitly click **Open video** before the evaluation is
-unlocked. Opening slides does not unlock it. Loading the library does not count
-as opening a video. This records an open, not watch duration or verified viewing.
+YouTube previews load immediately. The IFrame Player API PLAYING event records
+the video open and unlocks the evaluation after the server saves it. Loading a
+preview, cueing, buffering, and opening slides do not unlock it. Non-YouTube
+recordings retain an explicit Open video action. This records a playback start,
+not watch duration or verified completion. Existing video-open history is preserved.
 Activity is prospective; historical Constant Contact responses and earlier video
 opens are not imported or inferred.
 

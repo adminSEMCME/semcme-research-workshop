@@ -147,6 +147,13 @@ try {
     await context.addCookies([{ name: 'rws_session', value: otherCookie.split('=')[1], url: base }]);
     // Browser QA uses fixture data only; block external video requests.
     await context.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Test video opened</p>' }));
+    await context.route('https://www.youtube.com/iframe_api', route => route.fulfill({ contentType: 'application/javascript', body: `
+      window.testPlayers = [];
+      window.YT = { PlayerState: { PLAYING: 1 }, Player: class {
+        constructor(frame, options) { window.testPlayers.push({ frame, emit: data => options.events.onStateChange({ data }) }); }
+      }};
+      window.onYouTubeIframeAPIReady();
+    ` }));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -172,7 +179,12 @@ try {
     assert.equal(await presenter.getAttribute('open'), null);
     await page.locator('.section-list').screenshot({ path: 'tmp/certificates/cards.png' });
     assert.equal(await page.locator('[data-evaluation]').first().isDisabled(), true);
-    await page.locator('.open-video-button').first().click();
+    await page.waitForFunction(() => window.testPlayers?.length === 13);
+    assert.equal(await page.locator('[data-youtube-material]').count(), 13);
+    await page.evaluate(() => window.testPlayers[0].emit(5));
+    await page.evaluate(() => window.testPlayers[0].emit(3));
+    assert.equal(await page.locator('[data-evaluation]').first().isDisabled(), true, 'Cued and buffering do not unlock');
+    await page.evaluate(() => window.testPlayers[0].emit(1));
     await page.waitForFunction(() => !document.querySelector('[data-evaluation]').disabled).catch(async error => { console.log('Browser errors:', errors); console.log('Status:', await page.locator('.learning-message').allTextContents()); await page.screenshot({path:'tmp/certificates/browser-failure.png'}); throw error; });
     assert.equal(await page.locator('[data-evaluation]').nth(1).isDisabled(), true);
     assert.equal(await page.locator('#viewedCount').textContent(), '1');
@@ -192,7 +204,8 @@ try {
     await page.locator('#certificateHistory:not([hidden])').waitFor();
     assert.equal(await page.locator('#evaluationsCount').textContent(), '1');
     assert.equal(await page.locator('[data-evaluation]').first().isDisabled(), true);
-    await page.locator('.open-video-button').nth(1).click();
+    await page.waitForFunction(() => window.testPlayers?.length === 13);
+    await page.evaluate(() => window.testPlayers[1].emit(1));
     await page.waitForFunction(() => !document.querySelectorAll('[data-evaluation]')[1].disabled);
     await page.locator('[data-evaluation]').nth(1).click();
     await page.locator('#evaluationForm:not([hidden])').waitFor();

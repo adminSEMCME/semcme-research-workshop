@@ -1140,3 +1140,10 @@ button.material-link:disabled { background: #eef1f3; color: #66717c; opacity: .7
   .progress-summary dt { font-size: 12px; }
   .progress-summary dd { font-size: 30px; }
 }
+
+/* Locked evaluations are distinct from the active action. */
+.lecture-footer button.material-link:disabled { background: #e2e6ea; color: #7a838d; }
+.lecture-footer button.material-link:disabled .material-text,
+.lecture-footer button.material-link:disabled .material-type { opacity: .52; filter: grayscale(1); }
+.lecture-footer button.material-link:disabled strong { color: #66717c; }
+.lecture-footer button.material-link:not(:disabled) { background: #fff; box-shadow: inset 3px 0 var(--blue); }

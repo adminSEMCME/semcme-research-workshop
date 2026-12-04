@@ -146,8 +146,8 @@ function renderLibrary() {
           <div><dt>Recorded</dt><dd>${escapeHtml(section.date || 'Not specified')}</dd></div>
           <div><dt>Presenter</dt><dd>
             <details class="presenter-details">
-              <summary><span>${escapeHtml(section.presenter || 'Not specified')}</span><span class="presenter-toggle" aria-hidden="true">+</span></summary>
-              <p>${escapeHtml(section.presenter || 'Not specified')}</p>
+              <summary><span>${escapeHtml((section.presenter || 'Not specified').split(/\s+[??-]\s*/)[0])}</span><span class="presenter-toggle" aria-hidden="true">+</span></summary>
+              <p>${escapeHtml(section.presenterDetails || section.presenter || 'Not specified')}</p>
             </details>
           </dd></div>
         </dl>
@@ -164,6 +164,7 @@ function renderLibrary() {
     elements.sectionList.append(article);
   });
 
+  initializeVideoPlayers();
   updateLearningControls();
 
   const total = sections.reduce(
@@ -181,12 +182,55 @@ function isRecording(item) {
 }
 
 function renderRecordingPreview(item, section) {
+  const youtube = item.embedUrl && new URL(item.embedUrl).hostname === 'www.youtube.com';
+  const src = youtube ? `${item.embedUrl}?enablejsapi=1&origin=${encodeURIComponent(location.origin)}&playsinline=1` : '';
   return `<div class="recording-card">
     <div class="recording-media" data-video-container>
-      <button type="button" class="open-video-button" data-open-material="${escapeAttribute(item.id)}" data-lecture="${escapeAttribute(section.lectureKey)}">Open video</button>
+      ${youtube ? `<iframe src="${escapeAttribute(src)}" data-youtube-material="${escapeAttribute(item.id)}" data-lecture="${escapeAttribute(section.lectureKey)}" title="${escapeAttribute(section.name)}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>` : `<button type="button" class="open-video-button" data-open-material="${escapeAttribute(item.id)}" data-lecture="${escapeAttribute(section.lectureKey)}">Open video</button>`}
     </div>
     <div class="recording-body"><strong>${escapeHtml(item.title)}</strong><p class="learning-message" role="status"></p></div>
   </div>`;
+}
+
+let youtubeApi;
+function loadYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  return youtubeApi ||= new Promise((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    script.onerror = () => { youtubeApi = null; reject(new Error('Video tracking could not load. Please refresh and try again.')); };
+    document.head.append(script);
+  });
+}
+function initializeVideoPlayers() {
+  const frames = [...document.querySelectorAll('[data-youtube-material]')];
+  if (!frames.length) return;
+  loadYouTubeApi().then(YT => frames.forEach(frame => {
+    if (!frame.isConnected) return;
+    let saved = false;
+    let saving = false;
+    const key = frame.dataset.lecture;
+    const material = frame.dataset.youtubeMaterial;
+    const status = frame.closest('.workshop-section').querySelector('.learning-message');
+    new YT.Player(frame, { events: {
+      onStateChange: async event => {
+        if (event.data !== YT.PlayerState.PLAYING || saved || saving) return;
+        saving = true;
+        try {
+          await requestJson(`/api/learning/lectures/${encodeURIComponent(key)}/materials/${encodeURIComponent(material)}/open`, { method: 'POST' });
+          saved = true;
+          await refreshProgress();
+          status.textContent = 'Video started. Your progress is saved.';
+        } catch (error) {
+          saved = false;
+          status.textContent = `${error.message} Pause and play the video to retry saving progress.`;
+        } finally { saving = false; }
+      }
+    }});
+  })).catch(error => frames.forEach(frame => {
+    if (frame.isConnected) frame.closest('.workshop-section').querySelector('.learning-message').textContent = error.message;
+  }));
 }
 
 function renderMaterialLink(item, section) {
@@ -222,7 +266,7 @@ function updateLearningControls() {
     const done = state.progress.completions.find(c => c.lectureKey === key);
     const unlocked = Boolean(state.progress.opened[key]);
     button.disabled = !unlocked || Boolean(done);
-    button.querySelector('.evaluation-state').textContent = done ? 'Evaluation completed' : unlocked ? 'Ready to complete' : 'Open the video to unlock';
+    button.querySelector('.evaluation-state').textContent = done ? 'Evaluation completed' : unlocked ? 'Ready to complete' : 'Play the video to unlock';
   });
   document.querySelectorAll('[data-lecture-key]').forEach(section => {
     const completion = state.progress.completions.find(c => c.lectureKey === section.dataset.lectureKey);

@@ -248,7 +248,11 @@ function normalizeSections(sections, source) {
     .filter((section) => canonicalKey(section.name) !== "course overview")
     .map((section) => {
       const details = topicDetails(section);
+      const presenter = (section.items || []).find(item => ['video', 'recording'].includes(item.type || item.itemType || item.item_type))?.speaker || details.speaker;
+      const shortName = value => String(value || '').split(/\s+[??-]\s*/)[0].trim();
+      const presenterDetails = shortName(presenter) === shortName(details.speaker) && String(details.speaker).length > String(presenter).length ? details.speaker : presenter;
       return {
+        presenterDetails,
         name: details.name,
         id: section.slug || slugify(details.name),
         lectureKey: section.learning_key || section.slug || slugify(details.name),
