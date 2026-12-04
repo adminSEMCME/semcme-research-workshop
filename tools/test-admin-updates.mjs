@@ -26,12 +26,14 @@ const registrations = {
   'new-event': [{ email: 'new@example.org', registration_id: 'new-user' }],
 };
 let ccPaths = [];
+let repeatRegistrationCursor = false;
 globalThis.fetch = async input => {
   const url = new URL(input);
   assert.equal(url.origin, 'https://api.cc.email', 'No live external requests');
   ccPaths.push(url.pathname);
   const match = url.pathname.match(/\/events\/([^/]+)\/tracks\/([^/]+)\/registrations$/);
-  if (match && registrations[match[1]] && match[2] !== 'bad-track') return new Response(JSON.stringify({ records: registrations[match[1]] }), { status: 200 });
+  if (match && registrations[match[1]] && match[2] !== 'bad-track') return new Response(JSON.stringify({ records: registrations[match[1]], ...(repeatRegistrationCursor ? { next_cursor: 'repeated' } : {}) }), { status: 200 });
+  if (url.pathname.endsWith('/registrations/new-user')) return new Response(JSON.stringify({ email: 'new@example.org', registration_id: 'new-user', member_institution: 'Test Hospital', degree: 'MD', role_title: 'Researcher' }));
   const event = url.pathname.match(/\/events\/([^/]+)$/);
   if (event && registrations[event[1]]) return new Response(JSON.stringify({ event_id: event[1], default_track: { track_key: 'default-track' } }), { status: 200 });
   return new Response('{}', { status: 404 });
@@ -104,7 +106,22 @@ try {
   assert.equal((await request('/api/verify-magic-link?token=' + oldLink.token, 'GET', undefined, '')).status, 401, 'Old links cannot bypass campaign switch');
   assert.equal((await request(downloadPath, 'GET', undefined, memberCookie)).status, 401, 'Old users lose file access');
   assert.equal((await request('/api/request-magic-link', 'POST', { email: 'old@example.org' }, '')).status, 403, 'Old registration does not grant new access');
-  assert.equal((await request('/api/admin/users/sync', 'POST')).status, 200);
+  ccPaths = [];
+  const syncResult = await request('/api/admin/users/sync', 'POST');
+  assert.equal(syncResult.status, 200);
+  assert.deepEqual((await syncResult.json()).profileEmails, ['new@example.org']);
+  assert.equal(ccPaths.some(path => path.endsWith('/registrations/new-user')), false, 'Initial sync saves users without per-user detail lookups');
+  assert.equal((await request('/api/admin/users/sync-profiles', 'POST', { emails: ['new@example.org'] }, '')).status, 401);
+  assert.equal((await request('/api/admin/users/sync-profiles', 'POST', { emails: ['a@a.org', 'b@b.org', 'c@c.org'] })).status, 400);
+  const profiles = await request('/api/admin/users/sync-profiles', 'POST', { emails: ['new@example.org'] });
+  assert.equal(profiles.status, 200);
+  assert.ok(ccPaths.some(path => path.endsWith('/registrations/new-user')), 'Profile details fetched in separate batch');
+  assert.equal((await profiles.json()).users.find(user => user.email === 'new@example.org').degree, 'MD');
+  repeatRegistrationCursor = true;
+  const repeated = await request('/api/admin/users/sync', 'POST');
+  assert.equal(repeated.status, 502);
+  assert.match((await repeated.json()).error, /repeated or excessive/);
+  repeatRegistrationCursor = false;
   assert.ok(ccPaths.includes('/v3/events/new-event/tracks/new-track/registrations'));
   const { findUserByEmail } = await import('../server/repositories.js');
   const newUser = await findUserByEmail('new@example.org');

@@ -595,7 +595,7 @@ app.post("/api/admin/users/sync", requireDatabase, requireAdmin, async (request,
     let degreesFound = 0;
     let rolesFound = 0;
     for (const registration of registrations) {
-      const detailedRegistration = await withVirtualLibraryRegistrationDetails(registration);
+      const detailedRegistration = registration;
       users.push(await upsertUserFromRegistration(detailedRegistration));
       if (detailedRegistration.memberInstitution) institutionsFound += 1;
       if (detailedRegistration.degree) degreesFound += 1;
@@ -603,6 +603,7 @@ app.post("/api/admin/users/sync", requireDatabase, requireAdmin, async (request,
     }
     response.json({
       synced: users.length,
+      profileEmails: registrations.map(registration => registration.email),
       registrationsFound: registrations.recordsFound || registrations.length,
       institutionsFound,
       degreesFound,
@@ -613,6 +614,31 @@ app.post("/api/admin/users/sync", requireDatabase, requireAdmin, async (request,
   } catch (error) {
     next(error);
   }
+});
+
+// Small requests keep profile enrichment within hosting request limits and expose progress.
+app.post('/api/admin/users/sync-profiles', requireDatabase, requireAdmin, async (request, response, next) => {
+  try {
+    const emails = request.body.emails;
+    if (!Array.isArray(emails) || emails.length < 1 || emails.length > 2 || emails.some(email => typeof email !== 'string' || !isValidEmail(email))) {
+      return response.status(400).json({ error: 'Provide one or two valid user emails.' });
+    }
+    const settings = await getWorkshopSettings();
+    for (const email of new Set(emails)) {
+      const user = await findUserByEmail(normalizeEmail(email));
+      if (!user || user.constant_contact_event_id !== settings.eventId || user.registration_revision !== (settings.updatedAt || '')) continue;
+      const registration = {
+        email: user.email, fullName: user.full_name, firstName: user.first_name, lastName: user.last_name,
+        memberInstitution: user.member_institution, organization: user.organization, degree: user.degree,
+        roleTitle: user.role_title, specialty: user.specialty, contactId: user.constant_contact_contact_id,
+        registrationId: user.constant_contact_registration_id, eventId: user.constant_contact_event_id,
+        trackKey: user.constant_contact_track_key, registrationStatus: user.registration_status,
+        registrationTime: user.registered_at, registrationRevision: user.registration_revision, rawData: user.raw_data || {},
+      };
+      await upsertUserFromRegistration(await withVirtualLibraryRegistrationDetails(registration));
+    }
+    response.json({ users: (await listUsers()).map(publicAdminUser) });
+  } catch (error) { next(error); }
 });
 
 app.post("/api/admin/library/import-source", requireDatabase, requireAdmin, async (request, response, next) => {
@@ -778,6 +804,11 @@ app.get("*", (request, response) => {
 app.use((error, request, response, next) => {
   if (response.headersSent) {
     next(error);
+    return;
+  }
+
+  if (error instanceof ConstantContactError && request.path.startsWith('/api/admin/users/sync')) {
+    response.status(error.status || 502).json({ error: error.message });
     return;
   }
 

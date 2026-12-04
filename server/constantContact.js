@@ -50,6 +50,7 @@ async function refreshAccessToken() {
 
   const credentials = Buffer.from(`${config.constantContact.clientId}:${config.constantContact.clientSecret}`).toString("base64");
   const response = await fetch(TOKEN_URL, {
+    signal: AbortSignal.timeout(10000),
     method: "POST",
     headers: {
       Authorization: `Basic ${credentials}`,
@@ -777,6 +778,7 @@ async function fetchRegistrationsForTrack(eventId, trackKey, onRegistration) {
   const program = { eventId, trackKey };
   let cursor = null;
   let count = 0;
+  const seenCursors = new Set();
 
   do {
     const params = new URLSearchParams({
@@ -803,6 +805,12 @@ async function fetchRegistrationsForTrack(eventId, trackKey, onRegistration) {
       } catch {
         cursor = null;
       }
+    }
+    if (cursor) {
+      if (seenCursors.has(cursor) || seenCursors.size >= 200) {
+        throw new ConstantContactError('Constant Contact returned repeated or excessive registration pages. Sync stopped; please try again later.');
+      }
+      seenCursors.add(cursor);
     }
   } while (cursor);
 

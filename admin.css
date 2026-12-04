@@ -881,3 +881,8 @@ input::file-selector-button {
     min-width: 0;
   }
 }
+
+.users-panel > .message {
+  padding-inline: 24px;
+  overflow-wrap: anywhere;
+}

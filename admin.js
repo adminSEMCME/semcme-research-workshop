@@ -57,6 +57,7 @@ const elements = {
 async function requestJson(url, options = {}) {
   const response = await fetch(url, {
     ...options,
+    signal: options.signal || AbortSignal.timeout(45000),
     headers: {
       "Content-Type": "application/json",
       ...options.headers,
@@ -478,18 +479,30 @@ elements.refreshButton.addEventListener("click", async () => {
 
 elements.syncUsersButton.addEventListener("click", async () => {
   setBusy(elements.syncUsersButton, true, "Syncing...");
-  usersMessage("Syncing registered users from Constant Contact. This may take a few minutes.");
+  usersMessage("Fetching registered users from Constant Contact...");
+  let savedCount = null;
   try {
     const data = await requestJson("/api/admin/users/sync", { method: "POST" });
     state.users = data.users || [];
     renderUsers();
+    savedCount = data.synced || 0;
+    const emails = data.profileEmails || [];
+    for (let offset = 0; offset < emails.length; offset += 2) {
+      usersMessage(`Saved ${savedCount} registered users. Checking profile details ${offset + 1} through ${Math.min(offset + 2, emails.length)} of ${emails.length}...`);
+      const profiles = await requestJson('/api/admin/users/sync-profiles', {
+        method: 'POST', body: JSON.stringify({ emails: emails.slice(offset, offset + 2) }),
+      });
+      state.users = profiles.users || state.users;
+      renderUsers();
+    }
     const registrationsFound = data.registrationsFound ?? data.synced ?? 0;
     usersMessage(
-      `Synced ${data.synced || 0} registered user${data.synced === 1 ? "" : "s"} from Constant Contact. Found ${registrationsFound} registration${registrationsFound === 1 ? "" : "s"} across ${data.tracksChecked || 1} track${data.tracksChecked === 1 ? "" : "s"}. Profile details found: ${data.institutionsFound || 0} institution${data.institutionsFound === 1 ? "" : "s"}, ${data.degreesFound || 0} degree${data.degreesFound === 1 ? "" : "s"}, ${data.rolesFound || 0} role/title${data.rolesFound === 1 ? "" : "s"}.`,
+      `Synced ${data.synced || 0} registered user${data.synced === 1 ? "" : "s"} from Constant Contact. Found ${registrationsFound} registration${registrationsFound === 1 ? "" : "s"} across ${data.tracksChecked || 1} track${data.tracksChecked === 1 ? "" : "s"}.`,
       data.synced ? "success" : "error",
     );
   } catch (error) {
-    usersMessage(error.message, "error");
+    const reason = error.name === 'TimeoutError' ? 'The request took too long. Please try again.' : error.message;
+    usersMessage(savedCount === null ? reason : `Saved ${savedCount} registered users, but profile details could not finish. ${reason}`, "error");
   } finally {
     setBusy(elements.syncUsersButton, false, "Sync users");
   }

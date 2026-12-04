@@ -9,9 +9,12 @@ export function createConstantContactRequester({
   return (url, options) => {
     const operation = queue.then(async () => {
       for (let attempt = 0; ; attempt += 1) {
-        await sleep(Math.max(0, nextRequestAt - now()));
+        const cooldown = Math.max(0, nextRequestAt - now());
+        if (cooldown > 30000) throw new Error('Constant Contact is cooling down. Please try syncing again in a few minutes.');
+        await sleep(cooldown);
         nextRequestAt = now() + 350;
-        const response = await fetchImpl(url, options);
+        const timeout = AbortSignal.timeout(10000);
+        const response = await fetchImpl(url, { ...options, signal: options?.signal ? AbortSignal.any([options.signal, timeout]) : timeout });
         if (response.status !== 429) return response;
         const body = await response.clone().json().catch(() => ({}));
         if (body.error_key === 'quota_exceeded') {
