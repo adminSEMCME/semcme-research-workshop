@@ -92,6 +92,7 @@
               Description
               <textarea id="sectionDescription" rows="3"></textarea>
             </label>
+            <p id="sectionMessage" class="message" role="status" aria-live="polite"></p>
             <div class="button-row">
               <button class="primary-button" type="submit" data-tooltip="Save changes to this section.">Save section</button>
               <button class="secondary-button" id="newSectionButton" type="button" data-tooltip="Clear the form to create a new section.">New section</button>
@@ -159,6 +160,7 @@
                 Show on member site
               </label>
             </div>
+            <p id="resourceMessage" class="message" role="status" aria-live="polite"></p>
             <div class="button-row">
               <button class="primary-button" type="submit" data-tooltip="Save changes to this material.">Save resource</button>
               <button class="secondary-button" id="newItemButton" type="button" data-tooltip="Clear the form to create a new material.">New resource</button>
@@ -198,6 +200,7 @@
               <button class="secondary-button" id="exportUsersButton" type="button" data-tooltip="Download the currently visible users as a CSV file.">Export CSV</button>
             </div>
           </div>
+          <p id="usersMessage" class="message" role="status" aria-live="polite"></p>
           <div class="user-filters">
             <label data-tooltip="Search users by name, email, institution, degree, or role/title.">
               Search users

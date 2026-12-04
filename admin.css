@@ -234,11 +234,12 @@ button:disabled {
   transform: none;
 }
 
-button.is-loading::after {
+button.is-loading::before {
   content: "";
   width: 13px;
   height: 13px;
-  margin-left: 9px;
+  margin-right: 9px;
+  flex-shrink: 0;
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 999px;

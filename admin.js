@@ -69,10 +69,14 @@ async function requestJson(url, options = {}) {
   return data;
 }
 
-function message(value, type = "") {
-  elements.dashboardMessage.textContent = value || "";
-  elements.dashboardMessage.className = `message ${type}`;
+function message(value, type = "", target = elements.dashboardMessage) {
+  target.textContent = value || "";
+  target.className = `message ${type}`;
 }
+
+const usersMessage = (value, type = "") => message(value, type, $("#usersMessage"));
+const sectionMessage = (value, type = "") => message(value, type, $("#sectionMessage"));
+const resourceMessage = (value, type = "") => message(value, type, $("#resourceMessage"));
 
 function loginMessage(value) {
   elements.loginMessage.textContent = value || "";
@@ -384,7 +388,7 @@ function exportVisibleUsers() {
       formatDate(user.lastLoginAt),
     ]),
   ]);
-  message(`Exported ${users.length} user${users.length === 1 ? "" : "s"}.`, "success");
+  usersMessage(`Exported ${users.length} user${users.length === 1 ? "" : "s"}.`, "success");
 }
 
 async function loadLibrary() {
@@ -431,10 +435,10 @@ async function showDashboard() {
   const params = new URLSearchParams(window.location.search);
   const ccStatus = params.get("cc");
   if (ccStatus === "connected") {
-    message("Constant Contact connected successfully.", "success");
+    usersMessage("Constant Contact connected successfully.", "success");
   } else if (ccStatus === "failed") {
     const reason = params.get("reason");
-    message(`Constant Contact could not be connected.${reason ? ` ${reason}` : " Please try again."}`, "error");
+    usersMessage(`Constant Contact could not be connected.${reason ? ` ${reason}` : " Please try again."}`, "error");
   }
   if (ccStatus) window.history.replaceState({}, document.title, "/admin");
 }
@@ -474,17 +478,18 @@ elements.refreshButton.addEventListener("click", async () => {
 
 elements.syncUsersButton.addEventListener("click", async () => {
   setBusy(elements.syncUsersButton, true, "Syncing...");
+  usersMessage("Syncing registered users from Constant Contact. This may take a few minutes.");
   try {
     const data = await requestJson("/api/admin/users/sync", { method: "POST" });
     state.users = data.users || [];
     renderUsers();
     const registrationsFound = data.registrationsFound ?? data.synced ?? 0;
-    message(
+    usersMessage(
       `Synced ${data.synced || 0} registered user${data.synced === 1 ? "" : "s"} from Constant Contact. Found ${registrationsFound} registration${registrationsFound === 1 ? "" : "s"} across ${data.tracksChecked || 1} track${data.tracksChecked === 1 ? "" : "s"}. Profile details found: ${data.institutionsFound || 0} institution${data.institutionsFound === 1 ? "" : "s"}, ${data.degreesFound || 0} degree${data.degreesFound === 1 ? "" : "s"}, ${data.rolesFound || 0} role/title${data.rolesFound === 1 ? "" : "s"}.`,
       data.synced ? "success" : "error",
     );
   } catch (error) {
-    message(error.message, "error");
+    usersMessage(error.message, "error");
   } finally {
     setBusy(elements.syncUsersButton, false, "Sync users");
   }
@@ -516,6 +521,8 @@ elements.exportUsersButton.addEventListener("click", () => {
   setBusy(elements.exportUsersButton, true, "Exporting...");
   try {
     exportVisibleUsers();
+  } catch (error) {
+    usersMessage(error.message, "error");
   } finally {
     setBusy(elements.exportUsersButton, false, "Export CSV");
   }
@@ -584,9 +591,9 @@ elements.sectionForm.addEventListener("submit", async (event) => {
     const result = await requestJson(url, { method, body: JSON.stringify(payload) });
     state.selectedSectionId = String(result.section.id);
     await loadLibrary();
-    message("Section saved.", "success");
+    sectionMessage("Section saved.", "success");
   } catch (error) {
-    message(error.message, "error");
+    sectionMessage(error.message, "error");
   }
 });
 
@@ -599,9 +606,9 @@ elements.deleteSectionButton.addEventListener("click", async () => {
     state.selectedSectionId = "";
     state.selectedItemId = "";
     await loadLibrary();
-    message("Section deleted.", "success");
+    sectionMessage("Section deleted.", "success");
   } catch (error) {
-    message(error.message, "error");
+    sectionMessage(error.message, "error");
   }
 });
 
@@ -609,7 +616,7 @@ elements.itemForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const section = activeSection();
   if (!section) {
-    message("Choose or create a section before saving a resource.", "error");
+    resourceMessage("Choose or create a section before saving a resource.", "error");
     return;
   }
   if (!confirm("Save this resource?")) return;
@@ -629,14 +636,15 @@ elements.itemForm.addEventListener("submit", async (event) => {
   const method = item ? "PUT" : "POST";
   const button = elements.itemForm.querySelector('button[type="submit"]');
   setBusy(button, true, 'Saving resource...');
+  resourceMessage('Saving resource...');
   try {
     payload.uploadId = await selectedResourceFile();
     const result = await requestJson(url, { method, body: JSON.stringify(payload) });
     state.selectedItemId = String(result.item.id);
     await loadLibrary();
-    message("Resource saved.", "success");
+    resourceMessage("Resource saved.", "success");
   } catch (error) {
-    message(error.message, "error");
+    resourceMessage(error.message, "error");
   } finally {
     if (payload.uploadId) await requestJson(`/api/admin/resource-uploads/${payload.uploadId}`, { method: 'DELETE' }).catch(() => {});
     setBusy(button, false, "Save resource");
@@ -651,9 +659,9 @@ elements.deleteItemButton.addEventListener("click", async () => {
     await requestJson(`/api/admin/library/items/${item.id}`, { method: "DELETE" });
     state.selectedItemId = "";
     await loadLibrary();
-    message("Resource deleted.", "success");
+    resourceMessage("Resource deleted.", "success");
   } catch (error) {
-    message(error.message, "error");
+    resourceMessage(error.message, "error");
   }
 });
 

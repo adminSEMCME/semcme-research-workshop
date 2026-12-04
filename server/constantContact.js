@@ -1,7 +1,10 @@
+import { createConstantContactRequester } from "./constant-contact-requests.js";
 import { getWorkshopSettings } from "./workshop-settings.js";
 import { config } from "./config.js";
 import { getIntegrationTokens, saveIntegrationTokens } from "./repositories.js";
 import { normalizeEmail } from "./security.js";
+
+const pacedRequest = createConstantContactRequester();
 
 const API_BASE = "https://api.cc.email/v3";
 const TOKEN_URL = "https://authz.constantcontact.com/oauth2/default/v1/token";
@@ -84,7 +87,7 @@ async function constantContactFetch(path, options = {}, allowRefresh = true) {
 
   let response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await pacedRequest(`${API_BASE}${path}`, {
       ...options,
       headers: {
         ...options.headers,
