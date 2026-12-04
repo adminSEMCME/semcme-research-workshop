@@ -6,6 +6,9 @@ const state = {
   expandedPostedSectionId: "",
   userSearch: "",
   institutionFilter: "",
+  lastNameFilter: "",
+  lastLoginFilter: "",
+  userSort: "lastName-asc",
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -292,6 +295,14 @@ function userInstitution(user) {
   return user.memberInstitution || user.institution || "";
 }
 
+function userLastName(user) {
+  const explicit = String(user.lastName || '').trim();
+  if (explicit) return explicit;
+  const name = String(user.name || '').trim();
+  if (!name || name.includes('@')) return '';
+  return name.split(/\s+/).at(-1) || '';
+}
+
 function filteredUsers() {
   const search = normalize(state.userSearch);
   const institution = normalize(state.institutionFilter);
@@ -307,7 +318,22 @@ function filteredUsers() {
       user.roleTitle,
     ].map(normalize).join(" ");
 
-    return (!search || searchable.includes(search)) && (!institution || userInstitutionValue === institution);
+    const login = Date.parse(user.lastLoginAt);
+    const loginMatches = !state.lastLoginFilter || (state.lastLoginFilter === 'never'
+      ? !Number.isFinite(login)
+      : Number.isFinite(login) && login >= Date.now() - Number(state.lastLoginFilter) * 86400000);
+    return (!search || searchable.includes(search)) && (!institution || userInstitutionValue === institution)
+      && (!state.lastNameFilter || normalize(userLastName(user)).includes(normalize(state.lastNameFilter))) && loginMatches;
+  }).sort((a, b) => {
+    const [field, direction] = state.userSort.split('-');
+    const value = user => field === 'login' ? Date.parse(user.lastLoginAt)
+      : normalize(field === 'institution' ? userInstitution(user) : userLastName(user));
+    const left = value(a), right = value(b);
+    const missing = v => field === 'login' ? !Number.isFinite(v) : !v;
+    if (missing(left) !== missing(right)) return missing(left) ? 1 : -1;
+    const comparison = missing(left) ? 0 : field === 'login' ? left - right : left.localeCompare(right);
+    return comparison * (direction === 'desc' ? -1 : 1)
+      || normalize(a.name).localeCompare(normalize(b.name)) || normalize(a.email).localeCompare(normalize(b.email));
   });
 }
 
@@ -522,9 +548,19 @@ elements.institutionFilterSelect.addEventListener("change", () => {
   renderUsers();
 });
 
+for (const [id, key, event] of [['lastNameFilter', 'lastNameFilter', 'input'], ['lastLoginFilter', 'lastLoginFilter', 'change'], ['userSort', 'userSort', 'change']]) {
+  $(`#${id}`).addEventListener(event, e => { state[key] = e.target.value; renderUsers(); });
+}
+
 elements.clearUserFiltersButton.addEventListener("click", () => {
   state.userSearch = "";
   state.institutionFilter = "";
+  state.lastNameFilter = "";
+  state.lastLoginFilter = "";
+  state.userSort = "lastName-asc";
+  $('#lastNameFilter').value = '';
+  $('#lastLoginFilter').value = '';
+  $('#userSort').value = state.userSort;
   elements.userSearchInput.value = "";
   elements.institutionFilterSelect.value = "";
   renderUsers();

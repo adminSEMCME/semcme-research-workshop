@@ -290,6 +290,7 @@ function publicAdminUser(user) {
     id: user.id,
     email: user.email,
     name: user.full_name || [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email,
+    lastName: user.last_name || "",
     memberInstitution: user.member_institution || user.organization || "",
     organization: user.organization || "",
     degree: user.degree || "",
